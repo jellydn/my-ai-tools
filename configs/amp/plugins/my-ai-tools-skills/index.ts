@@ -19,6 +19,7 @@ const SKILLS = [
 	"doc-search",
 	"docs-update",
 	"draft-pull-request",
+	"fresh-context-review",
 	"git-context",
 	"handoffs",
 	"implement-spec",

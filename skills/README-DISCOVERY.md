@@ -64,6 +64,7 @@ Each name and description comes from the skill's `SKILL.md` frontmatter. **Manua
 | --- | --- |
 | [`code-review`](code-review/SKILL.md) | Review a branch, PR, or worktree diff for repository conventions and stated intent. |
 | [`code-quality-review`](code-quality-review/SKILL.md) (manual) | Audit a diff for structural maintainability and unnecessary complexity. |
+| [`fresh-context-review`](fresh-context-review/SKILL.md) | Review an artifact against acceptance criteria with a fresh-context agent that never sees the chat history. |
 | [`security-audit`](security-audit/SKILL.md) | Use when reviewing code for security vulnerabilities, hardening an application, or deriving security requirements from OWASP/ASVS guidance. |
 | [`slop`](slop/SKILL.md) | Remove AI-generated code slop from git diffs to maintain code quality. |
 | [`quiz-me`](quiz-me/SKILL.md) | Verify understanding after implementation with targeted quizzes. |
