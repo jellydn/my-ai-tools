@@ -11,15 +11,17 @@ export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 export const DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small";
 
 /**
- * Default embedding model for OpenRouter keys: OpenRouter-compatible and free
+ * Default embedding model for OpenRouter keys
  * (https://openrouter.ai/models?fmt=cards&output_modalities=embeddings).
+ * Paid but low-cost: the free NVIDIA embedding endpoints reject parts of this
+ * repository with "input rejected by content safety screening" (HTTP 422).
  *
  * NOTE: changing this default requires rebuilding any index built with a prior
  * default. lib/retriever.ts validates that index.model matches the configured
  * model and throws on mismatch, so local users must run `npm run index` after
  * switching embedding models.
  */
-export const DEFAULT_OPENROUTER_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b:free";
+export const DEFAULT_OPENROUTER_EMBEDDING_MODEL = "openai/text-embedding-3-small";
 
 export function isOpenRouterKey(apiKey: string): boolean {
 	return apiKey.startsWith("sk-or-v1-");
