@@ -19,7 +19,7 @@ export const DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small";
  * model and throws on mismatch, so local users must run `npm run index` after
  * switching embedding models.
  */
-export const DEFAULT_OPENROUTER_EMBEDDING_MODEL = "nvidia/nemotron-3-embed-1b:free";
+export const DEFAULT_OPENROUTER_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b:free";
 
 export function isOpenRouterKey(apiKey: string): boolean {
 	return apiKey.startsWith("sk-or-v1-");

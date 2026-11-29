@@ -36,7 +36,7 @@ export OPENROUTER_API_KEY="..."
 export OPENAI_API_KEY="$OPENROUTER_API_KEY"
 export OPENAI_BASE_URL="https://openrouter.ai/api/v1"
 export OPENAI_MODEL="openrouter/free"
-export OPENAI_EMBEDDING_MODEL="nvidia/nemotron-3-embed-1b:free"
+export OPENAI_EMBEDDING_MODEL="nvidia/nemotron-3.5-embed-1b:free"
 
 mkdir -p document_qa/documents
 cp document_qa/README.md document_qa/documents/sample.md
