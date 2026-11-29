@@ -8,8 +8,16 @@ COPY . .
 ARG GITHUB_REPOSITORY=jellydn/my-ai-tools
 ARG GITHUB_SOURCE_REF=main
 ENV GITHUB_REPOSITORY=${GITHUB_REPOSITORY} GITHUB_SOURCE_REF=${GITHUB_SOURCE_REF}
+# The cache mount stays on the Dokku host between builds. It holds the chunks
+# the free embedding provider rejected, so later builds skip them (see
+# scripts/index-repo.ts). `docker builder prune` clears it; the next build then
+# finds the rejections again, which is slow.
 RUN --mount=type=secret,id=OPENAI_API_KEY,env=OPENAI_API_KEY \
-    if [ -n "$OPENAI_API_KEY" ]; then bun scripts/index-repo.ts && bun scripts/index-browser.ts; fi
+    --mount=type=cache,id=ai-tools-embedding-rejections,target=/var/cache/embedding-rejections \
+    if [ -n "$OPENAI_API_KEY" ]; then \
+      EMBEDDING_REJECTED_CACHE=/var/cache/embedding-rejections/rejected-chunks.json bun scripts/index-repo.ts && \
+      bun scripts/index-browser.ts; \
+    fi
 # index-browser.ts is the only consumer. The running bot embeds through the API.
 # A frozen install still unpacks every ONNX and sharp platform binary, and that
 # extract filled the Dokku disk.
