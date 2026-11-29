@@ -99,7 +99,7 @@ jobs:
             "OPENAI_API_KEY=$(encode "$EFFECTIVE_OPENAI_API_KEY")" \
             "OPENAI_BASE_URL=$(encode "https://openrouter.ai/api/v1")" \
             "OPENAI_MODEL=$(encode "openrouter/free")" \
-            "OPENAI_EMBEDDING_MODEL=$(encode "openai/text-embedding-3-small")" >/dev/null
+            "OPENAI_EMBEDDING_MODEL=$(encode "nvidia/nemotron-3.5-embed-1b:free")" >/dev/null
 
           # Persist the previous value only after config:set succeeds. The
           # rollback step keys off this marker, so a failure that occurs before

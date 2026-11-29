@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import OpenAI from "openai";
 import {
 	CHUNK_OVERLAP,
 	chunkMarkdown,
@@ -11,7 +12,7 @@ import {
 	indexRepository,
 	MAX_CHUNK_SIZE,
 } from "../lib/indexer.ts";
-import { getDefaultEmbeddingModel } from "../lib/openai-client.ts";
+import { embedSkippingRejected, getDefaultEmbeddingModel } from "../lib/openai-client.ts";
 import { buildContextMessage, RAG_SYSTEM_PROMPT } from "../lib/rag-prompt.ts";
 import { type Chunk, rankChunks, validateIndex } from "../lib/retriever.ts";
 
@@ -194,4 +195,21 @@ test("indexRepository classifies documentation, CLI help, configs, and source", 
 		else process.env.GITHUB_SOURCE_REF = originalSourceRef;
 		rmSync(root, { recursive: true, force: true });
 	}
+});
+
+test("embedSkippingRejected skips only inputs the provider rejects with HTTP 422", async () => {
+	const inputs = ["a", "bad-1", "bb", "ccc", "dddd", "bad-2", "eeeee"];
+	const embed = async (batch: string[]) => {
+		if (batch.some((text) => text.startsWith("bad"))) {
+			throw new OpenAI.UnprocessableEntityError(422, undefined, "input rejected", new Headers());
+		}
+		return batch.map((text) => [text.length]);
+	};
+
+	assert.deepEqual(await embedSkippingRejected(inputs, embed), [[1], null, [2], [3], [4], null, [5]]);
+
+	const failing = async () => {
+		throw new OpenAI.InternalServerError(500, undefined, "server error", new Headers());
+	};
+	await assert.rejects(embedSkippingRejected(inputs, failing), OpenAI.InternalServerError);
 });

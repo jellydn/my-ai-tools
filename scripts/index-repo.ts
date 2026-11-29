@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { indexKnowledgeBase } from "../lib/indexer.ts";
 import {
 	createOpenAIClient,
+	embedSkippingRejected,
 	getDefaultEmbeddingModel,
 	resolveApiKey,
 } from "../lib/openai-client.ts";
@@ -22,25 +23,28 @@ function wait(milliseconds: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-async function createEmbeddings(chunks: string[]): Promise<number[][]> {
+async function createEmbeddings(chunks: string[]): Promise<(number[] | null)[]> {
 	const openai = createOpenAIClient();
-	const embeddings: number[][] = [];
+	const embeddings: (number[] | null)[] = [];
+	let requests = 0;
 
-	for (let i = 0; i < chunks.length; i += EMBEDDING_BATCH_SIZE) {
+	const embed = async (batch: string[]): Promise<number[][]> => {
 		// OpenRouter free models allow 20 requests per minute. Keep builds below
-		// that limit while leaving paid OpenAI-compatible providers unthrottled.
-		if (i > 0 && EMBEDDING_MODEL.endsWith(":free")) {
+		// that limit, including the extra requests that split rejected batches,
+		// while leaving paid OpenAI-compatible providers unthrottled.
+		if (requests++ > 0 && EMBEDDING_MODEL.endsWith(":free")) {
 			await wait(FREE_MODEL_REQUEST_INTERVAL_MS);
 		}
-		const batch = chunks.slice(i, i + EMBEDDING_BATCH_SIZE);
 		const response = await openai.embeddings.create({
 			model: EMBEDDING_MODEL,
 			input: batch,
 			encoding_format: "float",
 		});
-		for (const item of [...response.data].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))) {
-			embeddings.push(item.embedding);
-		}
+		return [...response.data].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((item) => item.embedding);
+	};
+
+	for (let i = 0; i < chunks.length; i += EMBEDDING_BATCH_SIZE) {
+		embeddings.push(...(await embedSkippingRejected(chunks.slice(i, i + EMBEDDING_BATCH_SIZE), embed)));
 	}
 
 	return embeddings;
@@ -64,12 +68,18 @@ async function main() {
 	const texts = chunks.map((c) => c.text);
 	const embeddings = await createEmbeddings(texts);
 
-	const indexedChunks = chunks.map((chunk, index) => ({
-		path: chunk.path,
-		text: chunk.text,
-		metadata: chunk.metadata,
-		embedding: embeddings[index],
-	}));
+	const indexedChunks = chunks.flatMap((chunk, index) => {
+		const embedding = embeddings[index];
+		if (!embedding) {
+			console.warn(`Skipped chunk the embedding provider rejected: ${chunk.path}`);
+			return [];
+		}
+		return [{ path: chunk.path, text: chunk.text, metadata: chunk.metadata, embedding }];
+	});
+	if (indexedChunks.length === 0) {
+		console.error("The embedding provider rejected every chunk.");
+		process.exit(1);
+	}
 
 	mkdirSync(DATA_DIR, { recursive: true });
 	writeFileSync(

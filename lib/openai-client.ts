@@ -11,17 +11,15 @@ export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 export const DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small";
 
 /**
- * Default embedding model for OpenRouter keys
+ * Default embedding model for OpenRouter keys: OpenRouter-compatible and free
  * (https://openrouter.ai/models?fmt=cards&output_modalities=embeddings).
- * Paid but low-cost: the free NVIDIA embedding endpoints reject parts of this
- * repository with "input rejected by content safety screening" (HTTP 422).
  *
  * NOTE: changing this default requires rebuilding any index built with a prior
  * default. lib/retriever.ts validates that index.model matches the configured
  * model and throws on mismatch, so local users must run `npm run index` after
  * switching embedding models.
  */
-export const DEFAULT_OPENROUTER_EMBEDDING_MODEL = "openai/text-embedding-3-small";
+export const DEFAULT_OPENROUTER_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b:free";
 
 export function isOpenRouterKey(apiKey: string): boolean {
 	return apiKey.startsWith("sk-or-v1-");
@@ -57,4 +55,26 @@ export function createOpenAIClient(): OpenAI {
 	const baseURL = explicitBaseURL || (isOpenRouterKey(apiKey) ? OPENROUTER_BASE_URL : undefined);
 
 	return baseURL ? new OpenAI({ apiKey, baseURL }) : new OpenAI({ apiKey });
+}
+
+/**
+ * Embeds inputs with `embed`, and returns null for each input the provider
+ * rejects. The free NVIDIA embedding endpoint screens content and rejects the
+ * whole batch with HTTP 422 when one input fails, so split the batch until the
+ * rejected inputs are isolated. Other errors propagate.
+ */
+export async function embedSkippingRejected(
+	inputs: string[],
+	embed: (batch: string[]) => Promise<number[][]>,
+): Promise<(number[] | null)[]> {
+	try {
+		return await embed(inputs);
+	} catch (error) {
+		if (!(error instanceof OpenAI.APIError && error.status === 422)) throw error;
+		if (inputs.length === 1) return [null];
+		const middle = Math.ceil(inputs.length / 2);
+		const first = await embedSkippingRejected(inputs.slice(0, middle), embed);
+		const second = await embedSkippingRejected(inputs.slice(middle), embed);
+		return [...first, ...second];
+	}
 }
