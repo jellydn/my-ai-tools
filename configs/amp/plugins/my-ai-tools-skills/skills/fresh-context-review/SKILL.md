@@ -32,7 +32,9 @@ This review comes after the deterministic checks. It does not replace them.
    fails a deterministic check.
 3. Keep the commands and their decisive output. The test output can be part of the review packet.
 
-If a check cannot run, record why. The reviewer must know which checks did not run.
+If a check that the project requires cannot run, stop and tell the user which check is unavailable and why. Continue
+only when the user accepts the gap, and list the check as "did not run" in the packet and in your report. A check that
+the project does not have (for example, no type checker) is not a gap; record it as "not applicable".
 
 ## Step 2: Build the Review Packet
 
@@ -41,7 +43,8 @@ The packet contains exactly two parts.
 **Artifact** — the thing to judge, in full or by path:
 
 - a spec or design document;
-- a diff (`git diff <base>...HEAD`) and the files it touches;
+- a diff (`git diff <base>...HEAD`) and the files it touches. That range omits uncommitted work: commit first, or add
+  `git diff HEAD` and the untracked files;
 - test, lint, and type-check output from Step 1.
 
 **Acceptance criteria** — numbered statements that a reviewer can check against the artifact, such as "AC2: A failed
