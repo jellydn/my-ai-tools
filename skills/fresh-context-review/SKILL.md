@@ -82,7 +82,8 @@ FINDINGS:
 
 Rules:
 - PASS only when every criterion is met with evidence and no blocker exists.
-- A criterion you cannot verify from the packet is "cannot verify" and makes the verdict FAIL.
+- A criterion with no evidence in the packet or in the repository files it refers to is "cannot verify" and makes
+  the verdict FAIL.
 - Report a general finding only for a defect that breaks a criterion's intent or adds a clear risk.
 - Do not report style preferences or problems that the listed deterministic checks already cover.
 
