@@ -39,6 +39,12 @@ All six canonical/mirrored SKILL.md files passed YAML, directory-name, descripti
 checks. All six attribution lines point to the pinned upstream revision. Full bundle equality and
 `git diff --check` passed. These are instruction-only changes; no JS/TS checks or runtime behavior tests were needed.
 
+## Reference-only recommendation: ericelliott/write-like-me
+
+Checked [`ericelliott/write-like-me@1488a1d`](https://github.com/ericelliott/write-like-me/commit/1488a1de41dc2bafcbc1fab4b5290e1291f75bd8). Its writing guidance covers evidence, insight, structure, concise language, and iterative review, which fits the documentation-writing use case.
+
+The repo publishes the guide as `README.md`, not a discoverable `SKILL.md`; `npx skills add ericelliott/write-like-me --list` returns `SKILLS_NO_VALID_SKILLS`. GitHub also reports no repository license. Do not vendor or send the entry through the installer. It is listed as reference-only until upstream publishes an installable skill and license.
+
 ## Refresh policy
 
 - Read local history before replacing an upstream-inspired skill. Preserve local
@@ -84,7 +90,7 @@ are local adapters for `code-reviewer`, `test-generator`, `documentation-writer`
 keep their tool-specific guidance. Do not replace the short adapter security skill
 with the larger canonical audit workflow.
 
-## Recommendations: 22 entries, 21 repositories checked
+## Recommendations: 23 entries, 22 repositories checked
 
 All checked repositories are reachable and unarchived; API trees were not truncated.
 Named skill selectors were checked against frontmatter, not only directory names.

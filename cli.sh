@@ -2432,7 +2432,7 @@ install_recommended_skills() {
 	# Extract all skills in a single jq call for efficiency
 	local skill_count=0
 	local skills_data
-	skills_data=$(jq -r '.recommended_skills[] | [.repo, .description, .skill // ""] | @tsv' "$SCRIPT_DIR/configs/recommend-skills.json" 2>/dev/null)
+	skills_data=$(jq -r '.recommended_skills[] | [.repo, .description, .skill // "-", (.reference_only // false)] | @tsv' "$SCRIPT_DIR/configs/recommend-skills.json" 2>/dev/null)
 
 	if [ -z "$skills_data" ]; then
 		log_info "No recommended skills found in config"
@@ -2451,13 +2451,19 @@ install_recommended_skills() {
 	# Use FD 3 to feed the loop so stdin stays attached to the terminal.
 	# Otherwise interactive prompts inside the loop (prompt_yn, `skills add`
 	# selection menu) would read from the heredoc instead of the user.
-	while IFS=$'\t' read -r repo description skill <&3; do
+	while IFS=$'	' read -r repo description skill reference_only <&3; do
 		if [ "$install_count" -ge "$max_installs" ]; then
 			[ "$YES_TO_ALL" = true ] && log_info "Reached maximum recommended skills for -y mode ($max_installs), skipping remaining"
 			break
 		fi
 
+		if [ "$reference_only" = true ]; then
+			log_info "  - $repo: reference only; upstream does not expose an installable SKILL.md, skipping installer"
+			continue
+		fi
+
 		local skill_suffix=""
+		[ "$skill" = "-" ] && skill=""
 		[ -n "$skill" ] && skill_suffix="/$skill"
 
 		log_info "  - $repo${skill_suffix}: $description"

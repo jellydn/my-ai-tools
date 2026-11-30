@@ -811,7 +811,7 @@ Real-world projects built using these AI tools:
 
 Official and community-maintained skill collections for specific frameworks:
 
-These recommendations install live upstream content. The [skill upstream maintenance record](docs/skill-upstreams.md)
+These recommendations install live upstream content unless marked **reference only**. The [skill upstream maintenance record](docs/skill-upstreams.md)
 lists checked revisions and security limits. Review scripts, hooks, MCP declarations, credential access, and external
 transmission before use. In particular, Autoreview sends source to a reviewer provider before secret findings are
 reported, and Visual Recap uses hosted Plan storage unless local-files privacy mode is selected.
@@ -824,6 +824,7 @@ reported, and Visual Recap uses hosted Plan storage unless local-files privacy m
 | **React Patterns**         | [factory-ai/factory-plugins](https://skills.sh/factory-ai/factory-plugins/no-use-effect)                      | No-use-effect skill: 5 patterns to replace useEffect with better alternatives - derived state, data-fetching libraries, event handlers, useMountEffect, and key prop resets.                                                   |
 | **Andrej Karpathy**        | [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills)                 | Community skills inspired by Andrej Karpathy's coding principles and practices for AI-focused development workflows.                                                                                                           |
 | **Humanizer**              | [blader/humanizer](https://github.com/blader/humanizer)                                                       | Removes signs of AI-generated writing from text. Based on Wikipedia's AI writing detection guide, it detects 24 patterns to make text sound more natural and human.                                                            |
+| **Writing like Eric Elliott** | [ericelliott/write-like-me](https://github.com/ericelliott/write-like-me) (reference only) | Evidence-first writing guide for clearer, more meaningful articles and documentation. The upstream repository currently has no `SKILL.md`, so the installer skips it. |
 | **Claude Skills**          | [jezweb/claude-skills](https://github.com/jezweb/claude-skills)                                               | Production-ready skills for Claude Code CLI including Cloudflare, React, AI integrations, and more. Includes context-mate for project analysis and workflow management.                                                     |
 | **OZ Skills**              | [warpdotdev/oz-skills](https://github.com/warpdotdev/oz-skills)                                               | 14 production-ready skills by Warp. Covers CI fix, PR creation, web testing, accessibility audits, and more.                                                                                                                   |
 | **Auto-Review**            | [openclaw/agent-skills](https://github.com/openclaw/agent-skills/blob/main/skills/autoreview/SKILL.md)        | Auto-review skill for structured and actionable pull request feedback workflows.                                                                                                                                               |
@@ -873,6 +874,8 @@ npx skills add tt-a1i/archify --skill archify --global --agent claude-code
 npx skills add michael-denyer/pstack-claude --skill poteto-mode --global --agent claude-code
 npx skills add unclebob/ub-mode --skill ub-mode --global --agent claude-code
 ```
+
+The Eric Elliott guide is cataloged as reference-only. Its repository exposes the guide as `README.md` but has no `SKILL.md`; `npx skills add ericelliott/write-like-me` currently reports `No skills found`.
 
 ### Configuration Files
 

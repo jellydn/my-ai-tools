@@ -394,6 +394,9 @@ README_FILE="$REPO_ROOT/TOOL_REFERENCE.md"
 }
 
 @test "Engram documentation describes hooks and optional network sync" {
+    if ! command -v jq &>/dev/null; then
+        skip "jq not installed"
+    fi
     run jq -r '.recommended_skills[] | select(.repo == "Gentleman-Programming/engram") | .description' "$RECOMMEND_SKILLS_JSON"
     [ "$status" -eq 0 ]
     [[ "$output" == *"lifecycle hooks"* ]]
@@ -561,5 +564,52 @@ README_FILE="$REPO_ROOT/TOOL_REFERENCE.md"
 
 @test "README.md ub-mode table row references unclebob/ub-mode" {
     run grep -F 'https://github.com/unclebob/ub-mode' "$README_FILE"
+    [ "$status" -eq 0 ]
+}
+
+@test "ericelliott/write-like-me is marked reference-only in the recommendation catalog" {
+    if ! command -v jq &>/dev/null; then
+        skip "jq not installed"
+    fi
+    run jq -e '[.recommended_skills[] | select(.repo == "ericelliott/write-like-me" and .skill == "writing-like-eric-elliott" and .reference_only == true)] | length == 1' "$RECOMMEND_SKILLS_JSON"
+    [ "$status" -eq 0 ]
+    [ "$output" = "true" ]
+}
+
+@test "reference-only recommendations are skipped by the installer" {
+    run bash -c '
+        source "$1/cli.sh"
+        SCRIPT_DIR="$1"
+        YES_TO_ALL=false
+        log_info() { printf "%s\\n" "$*"; }
+        log_success() { :; }
+        _detect_script_runner() { printf npx; }
+        install_single_recommended_skill() { echo "unexpected installer call"; return 1; }
+        jq() {
+            case "$*" in
+                *".recommended_skills | length"*) printf "1\\n" ;;
+                *) printf "ericelliott/write-like-me\\tWriting guide\\twriting-like-eric-elliott\\ttrue\\n" ;;
+            esac
+        }
+        install_recommended_skills
+    ' _ "$REPO_ROOT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"reference only; upstream does not expose an installable SKILL.md"* ]]
+    [[ "$output" != *"unexpected installer call"* ]]
+}
+
+@test "TOOL_REFERENCE documents write-like-me as reference-only without a broken install command" {
+    run grep -F 'https://github.com/ericelliott/write-like-me' "$README_FILE"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"reference only"* ]]
+    run grep -F 'npx skills add ericelliott/write-like-me' "$README_FILE"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"currently reports `No skills found`"* ]]
+}
+
+@test "write-like-me upstream review explains why it is not installed" {
+    run grep -F 'npx skills add ericelliott/write-like-me --list' "$REPO_ROOT/docs/skill-upstreams.md"
+    [ "$status" -eq 0 ]
+    run grep -F 'no repository license' "$REPO_ROOT/docs/skill-upstreams.md"
     [ "$status" -eq 0 ]
 }
