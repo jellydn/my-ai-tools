@@ -1103,8 +1103,17 @@ OpenCode supports custom model providers via OpenAI-compatible endpoints. They l
 | ----------- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
 | `cursor-acp` | Cursor ACP bridge; models include `auto`, `cursor-grok-4.5-medium`, `composer-2.5`, `claude-*`, `gpt-*`, `gemini-*`, etc. | `http://127.0.0.1:32124/v1` |
 | `omniroute`  | OmniRoute; `free` / `paid` / `premium` (plus named routes like `sf/step-3.7-flash`, `cu/grok-4.5-high`) | `http://localhost:20128/v1` |
+| `inkling`    | Inkling 2 Mini on the M1 Max (mlx-serve); `Inkling-2-Mini-4bit-9c0e2960`, reasoning, tools, image input | `http://nas-macbook-pro.great-richter.ts.net:8080/v1` |
 
 The top-level default model and explorer model are `omniroute/free`, matching the configured `omniroute` provider.
+
+#### Inkling LAN server (pi and opencode)
+
+The `inkling` provider in `configs/opencode/opencode.json` and `configs/pi/models.json` uses the mlx-serve server on the M1 Max. The server listens on port 8080 and asks for an API key on every request.
+
+- Join the tailnet. The endpoint uses the Tailscale MagicDNS name; `http://100.113.249.85:8080/v1` also works.
+- Export the key from the Mac's `~/.inkling-key`: `export INKLING_API_KEY=...`. The repo does not store the key. opencode reads `{env:INKLING_API_KEY}` and pi reads `$INKLING_API_KEY`.
+- The server needs free RAM on the Mac for each prompt: about 1.5 to 2.5 GB for agent prompts of 5K to 40K tokens, after the 16 GB model. When other workloads use that memory, the server returns HTTP 400 `memory_refused`.
 
 ### Custom Commands
 
@@ -1862,7 +1871,7 @@ Pi uses `~/.pi/agent/settings.json` for global user settings and `.pi/settings.j
 Located in [`configs/pi/`](configs/pi/):
 
 - [`settings.json`](configs/pi/settings.json) - Global settings with package registrations
-- [`models.json`](configs/pi/models.json) - Provider and model definitions (google-antigravity, ollama)
+- [`models.json`](configs/pi/models.json) - Provider and model definitions (google-antigravity, ollama, inkling; see [Inkling LAN server](#inkling-lan-server-pi-and-opencode))
 
 The installer copies the repo-managed files `configs/pi/settings.json` and `configs/pi/models.json` to `~/.pi/agent/settings.json` and `~/.pi/agent/models.json` respectively. The default settings configure `openrouter` as the default provider with `~deepseek/deepseek-v4-flash-latest` as the default model (OmniRoute `paid`/`free`/`premium` remain available in `enabledModels`). You can inspect or edit them at `~/.pi/agent/settings.json` after installation.
 

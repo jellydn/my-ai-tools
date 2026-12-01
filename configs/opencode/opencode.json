@@ -284,6 +284,7 @@
 			"models": {
 				"Inkling-2-Mini-4bit-9c0e2960": {
 					"name": "Inkling 2 Mini",
+					"reasoning": true,
 					"limit": {
 						"context": 131072,
 						"output": 8192
