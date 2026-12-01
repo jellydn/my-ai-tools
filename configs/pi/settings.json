@@ -78,6 +78,6 @@
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3"
   },
   "extensions": [
-    "$HOME/.local/share/opencode-console/cli/pi-extension.js"
+    "~/.local/share/opencode-console/cli/pi-extension.js"
   ]
 }

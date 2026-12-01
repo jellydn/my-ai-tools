@@ -171,3 +171,10 @@ PI_SETTINGS="$REPO_ROOT/configs/pi/settings.json"
     [ "$status" -eq 0 ]
     [ "$output" = "true" ]
 }
+
+@test "configs/pi/settings.json extension paths do not use shell variables" {
+    # Pi expands only a leading ~ in settings paths; "$HOME/..." resolves under ~/.pi/agent and is skipped.
+    require_jq
+    run jq -e '[.extensions[]? | select(test("\\$"))] | length == 0' "$PI_SETTINGS"
+    [ "$status" -eq 0 ]
+}

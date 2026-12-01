@@ -1876,6 +1876,17 @@ The installer copies the repo-managed files `configs/pi/settings.json` and `conf
 - **Quiet Startup**: Enabled (skips changelog on launch)
 - **Hide Thinking Block**: Enabled (hides thinking process)
 
+**OpenCode Console setup (manual):** the default `opencode-go` provider and the Console extension listed in
+`extensions` come from OpenCode Console, and `cli.sh` does not install them. Do these steps once on each machine
+before you use the default model:
+
+1. Run `npx @opencode/console setup pi`. This writes the extension to
+   `~/.local/share/opencode-console/cli/pi-extension.js`.
+2. Set `OPENCODE_API_KEY`, or run `/login` in Pi.
+
+See the [Console Pi docs](https://opencode.ai/docs/console/harnesses/pi/). If you do not use Console, select another
+provider with `/model`. Pi expands only a leading `~` in settings paths, so do not use `$HOME` there.
+
 ### Custom Agents
 
 Located in [`configs/pi/agents/`](configs/pi/agents/):
