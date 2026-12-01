@@ -50,8 +50,9 @@ Open an issue or reach out via support channels listed in README.md.
 
 1. **Create skill directory**: Create a new directory under `.claude/skills/{skill-name}/`
 2. **Create SKILL.md file**: Add `SKILL.md` with skill frontmatter and content
-3. **Update skill-rules.json**: Add triggers and keywords for your new skill
-4. **Document**: Add skill to `skills/README.md` if it exists
+3. **Write evals**: Add 2-3 happy-path prompts, 1-2 near-miss prompts, and 1 edge-case prompt. See [`docs/skill-evals.md`](docs/skill-evals.md).
+4. **Update skill-rules.json**: Add triggers and keywords for your new skill
+5. **Document**: Add skill to `skills/README.md` if it exists
 
 ### Skill Frontmatter Format
 
@@ -125,9 +126,30 @@ Edit `.claude/hooks/skill-rules.json` to:
 
 ## Testing Changes
 
+### Amp orbs
+
+`.agents/setup` prepares fresh orbs for reusable project snapshots. It uses the
+orb's Node.js 24+, Bun, and uv, installs missing shell-test packages, installs
+JavaScript dependencies from `bun.lock`, prepares `.venv` from
+`document_qa/requirements.txt`, and builds workspace packages. Repeated setup runs
+reuse installed packages and dependency caches. Python requirements use the
+repository's version ranges; they are not locked.
+
+Setup logs each phase's duration separately from total elapsed time. For slow
+startup, check `~/.cache/amp/logs/setup.log` to separate system-package downloads,
+JavaScript installation, Python installation, and workspace builds.
+
+`.agents/resume` checks readiness without installing anything. To repair missing
+dependencies, run `.agents/setup`. Use `.venv/bin/python -m pytest document_qa/tests`
+for Python tests and `bun run`, `bun test`, or `bats` for the other checks.
+
+Setup does not run `cli.sh`, change user configs, copy placeholder credentials,
+or start application servers. Tests do not need API keys. Running API-backed
+applications still requires the credentials described in their documentation.
+
 Before submitting a PR or commit:
 
-1. **Test skill evaluation**: Run `/onboard <test>` to verify skills activate
+1. **Test skill evaluation**: Run the happy-path, near-miss, and edge-case prompts. Confirm the expected trigger and behavior for each case, and record pass/fail results with notes.
 2. **Test hooks**: Edit a file on main branch to verify branch protection
 3. **Test agents**: Run `/code-reviewer` to verify review quality
 4. **Test commands**: Try new commands in a test directory
