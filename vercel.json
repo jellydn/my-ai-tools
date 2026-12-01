@@ -3,10 +3,6 @@
   "cleanUrls": true,
   "builds": [
     {
-      "src": "index.html",
-      "use": "@vercel/static"
-    },
-    {
       "src": "lessons/*.html",
       "use": "@vercel/static"
     },
@@ -16,6 +12,10 @@
     }
   ],
   "routes": [
+    {
+      "src": "/",
+      "dest": "/lessons/index.html"
+    },
     {
       "src": "/assets/(.*)",
       "dest": "/assets/$1"
