@@ -14,7 +14,10 @@
   "routes": [
     {
       "src": "/",
-      "dest": "/lessons/index.html"
+      "status": 308,
+      "headers": {
+        "Location": "/lessons/"
+      }
     },
     {
       "src": "/assets/(.*)",
