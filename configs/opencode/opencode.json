@@ -273,6 +273,27 @@
 					"name": "cu/auto"
 				}
 			}
+		},
+		"inkling": {
+			"npm": "@ai-sdk/openai-compatible",
+			"name": "Inkling (Mac over Tailscale)",
+			"options": {
+				"baseURL": "http://nas-macbook-pro.great-richter.ts.net:8080/v1",
+				"apiKey": "{env:INKLING_API_KEY}"
+			},
+			"models": {
+				"Inkling-2-Mini-4bit-9c0e2960": {
+					"name": "Inkling 2 Mini",
+					"limit": {
+						"context": 131072,
+						"output": 8192
+					},
+					"modalities": {
+						"input": ["text", "image"],
+						"output": ["text"]
+					}
+				}
+			}
 		}
 	}
 }

@@ -206,6 +206,20 @@
 					"reasoning": true
 				}
 			]
+		},
+		"inkling": {
+			"api": "openai-completions",
+			"apiKey": "$INKLING_API_KEY",
+			"baseUrl": "http://nas-macbook-pro.great-richter.ts.net:8080/v1",
+			"models": [
+				{
+					"contextWindow": 131072,
+					"id": "Inkling-2-Mini-4bit-9c0e2960",
+					"input": ["text", "image"],
+					"reasoning": true,
+					"toolCalling": true
+				}
+			]
 		}
 	}
 }
