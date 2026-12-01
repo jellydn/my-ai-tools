@@ -604,7 +604,7 @@ README_FILE="$REPO_ROOT/TOOL_REFERENCE.md"
     [[ "$output" == *"reference only"* ]]
     run grep -F 'npx skills add ericelliott/write-like-me' "$README_FILE"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"currently reports `No skills found`"* ]]
+    [[ "$output" == *'currently reports `No skills found`'* ]]
 }
 
 @test "write-like-me upstream review explains why it is not installed" {
