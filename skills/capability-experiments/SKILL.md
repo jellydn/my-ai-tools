@@ -1,6 +1,6 @@
 ---
 name: "capability-experiments"
-description: "Experiment with model capabilities — HTML reports, embedded questionnaires, proactive research, multi-step reasoning"
+description: "Build an interactive report or experiment when the user asks to explore model capabilities."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
 hint: "Use for rich outputs, interactive forms, or exploring what next-gen models can do"
@@ -89,7 +89,7 @@ Use HTML/CSS to visualize decision processes:
   <div class="branch">
     <div class="node">Familiar code?</div>
     <div class="yes">→ Standard pattern</div>
-    <div class="no">→ /blindspots first</div>
+    <div class="no">→ /blindspot-pass first</div>
   </div>
 </div>
 <style>

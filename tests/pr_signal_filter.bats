@@ -162,7 +162,7 @@ PLUGIN_FILE="$REPO_ROOT/configs/amp/plugins/signal-filter.ts"
 	[ "$status" -eq 0 ]
 }
 
-@test "signal-filter plugin README table entry exists" {
-	run grep -F "signal-filter.ts" "$REPO_ROOT/README.md"
+@test "signal-filter plugin TOOL_REFERENCE table entry exists" {
+	run grep -F "signal-filter.ts" "$REPO_ROOT/TOOL_REFERENCE.md"
 	[ "$status" -eq 0 ]
 }

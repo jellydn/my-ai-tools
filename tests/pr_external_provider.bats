@@ -94,7 +94,7 @@ PLUGIN_FILE="$REPO_ROOT/configs/amp/plugins/external-provider.ts"
 	[ "$status" -eq 0 ]
 }
 
-@test "external-provider plugin README table entry exists" {
-	run grep -F "external-provider.ts" "$REPO_ROOT/README.md"
+@test "external-provider plugin TOOL_REFERENCE table entry exists" {
+	run grep -F "external-provider.ts" "$REPO_ROOT/TOOL_REFERENCE.md"
 	[ "$status" -eq 0 ]
 }

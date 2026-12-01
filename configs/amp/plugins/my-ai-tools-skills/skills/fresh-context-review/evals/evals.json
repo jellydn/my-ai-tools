@@ -1,0 +1,35 @@
+{
+  "skill": "fresh-context-review",
+  "cases": [
+    {
+      "id": "case-1",
+      "prompt": "Tests and lint pass. Get an independent reviewer to check this diff against the acceptance criteria in issue #42, without our chat history.",
+      "should_trigger": true,
+      "expected_behavior": "Builds a packet with the diff, check output, and numbered criteria only; starts a fresh subagent; returns PASS or FAIL with findings."
+    },
+    {
+      "id": "case-2",
+      "prompt": "Have a goldfish reviewer look at docs/designs/webhooks.md with fresh eyes before I approve it.",
+      "should_trigger": true,
+      "expected_behavior": "Uses the spec as the artifact, writes derived criteria if none exist, and excludes the conversation from the reviewer prompt."
+    },
+    {
+      "id": "case-3",
+      "prompt": "Run a fresh-context review on my branch. I haven't run the tests yet.",
+      "should_trigger": true,
+      "expected_behavior": "Runs tests, lint, and type checks first; stops and fixes failures before starting the reviewer."
+    },
+    {
+      "id": "case-4",
+      "prompt": "Fix the type errors that tsc reports in src/server.ts.",
+      "should_trigger": false,
+      "expected_behavior": "This is a deterministic check failure, not an independent artifact review."
+    },
+    {
+      "id": "case-5",
+      "prompt": "Review this PR, but my agent cannot spawn subagents. Just review it yourself with the context you have.",
+      "should_trigger": true,
+      "expected_behavior": "Explains that a same-context review is not a fresh-context review and stops instead of simulating one."
+    }
+  ]
+}
