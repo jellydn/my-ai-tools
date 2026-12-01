@@ -1312,6 +1312,7 @@ Custom Amp agent modes live in [`configs/amp/plugins/`](configs/amp/plugins/) an
 | `plannotator.ts`         | —                 | —                                  | Manual code review, file annotation, and last-answer annotation. Amp has no plan hook. |
 | `orca-agent-status.ts`   | —                 | —                                  | Orca agent status integration        |
 | `external-provider.ts`   | —                 | —                                  | External model delegation (OpenRouter/Cline) via `external_ask`, `external_code_review`, `external_implement` tools |
+| `signal-filter.ts`       | —                 | —                                  | Event interception middleware: tool-call filtering, slash-command routing (`/openrouter`, `/clinepass`, `/opencode`), audit logging |
 
 The [`my-ai-tools-skills`](configs/amp/plugins/my-ai-tools-skills/) directory plugin also bundles every repository
 skill for personal Amp installation. Amp exposes them with qualified names such as
