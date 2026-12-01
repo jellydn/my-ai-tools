@@ -278,6 +278,25 @@ generate_muse_configs() {
 	log_success "Muse Code configs generated"
 }
 
+# The dispatcher is tracked source, not user configuration: cli.sh installs it
+# from this repository, so the tracked file stays the source of truth. Exporting
+# the installed copy would let a stale install revert an upstream dispatcher fix
+# in the working tree. Restore the tracked file only when it is missing.
+copy_amp_orb_dispatch() {
+	local dest="$SCRIPT_DIR/configs/amp/orb-dispatch.sh"
+
+	if [ -e "$dest" ]; then
+		log_info "Skipped (tracked file kept): $dest"
+		return 0
+	fi
+
+	copy_single "$HOME/.config/amp/orb-dispatch.sh" "$dest"
+	# The provider runs this file. A home copy may not keep the executable bit.
+	if [ -f "$dest" ]; then
+		execute_quoted chmod +x "$dest"
+	fi
+}
+
 generate_amp_configs() {
 	log_info "Generating Amp configs..."
 
@@ -314,6 +333,10 @@ generate_amp_configs() {
 	if [ -d "$HOME/.config/amp/lib" ]; then
 		safe_copy_dir "$HOME/.config/amp/lib" "$SCRIPT_DIR/configs/amp/lib"
 	fi
+
+	# The dispatch script is installed into ~/.config/amp by cli.sh, outside
+	# settings and plugins.
+	copy_amp_orb_dispatch
 
 	log_success "Amp configs generated"
 }
@@ -995,6 +1018,74 @@ generate_delta_configs() {
 	log_success "Delta configs generated"
 }
 
+generate_openmausbot_configs() {
+	# Strict opt-in: the OpenMausBot data directory is live application state
+	# (credentials, transcripts, databases). Only an explicit
+	# OPENMAUSBOT_EXPORT=1 copies the registry files. See
+	# configs/openmausbot/README.md for what is included and excluded, and the
+	# app's encrypted full backup for recovery.
+	if [ "${OPENMAUSBOT_EXPORT:-0}" != "1" ]; then
+		log_info "Skipping OpenMausBot export (opt-in; set OPENMAUSBOT_EXPORT=1)"
+		return 0
+	fi
+
+	log_info "Generating OpenMausBot configs..."
+
+	local omb_dir dest file
+	omb_dir="${OMB_DATA_DIR:-$HOME/.openmausbot}"
+	dest="$SCRIPT_DIR/configs/openmausbot"
+
+	if [ ! -d "$omb_dir" ]; then
+		log_warning "OpenMausBot data directory not found: $omb_dir"
+		return 0
+	fi
+
+	# The export prunes files under $dest, so a data directory inside it
+	# (directly or through a symlink) would lose live app state.
+	local omb_real dest_real
+	omb_real=$(cd "$omb_dir" && pwd -P)
+	if [ -d "$dest" ]; then
+		dest_real=$(cd "$dest" && pwd -P)
+	else
+		dest_real="$(cd "$SCRIPT_DIR" && pwd -P)/configs/openmausbot"
+	fi
+	case "$omb_real/" in
+	"$dest_real/"*)
+		log_error "OMB_DATA_DIR must not be inside $dest - skipping OpenMausBot export"
+		return 0
+		;;
+	esac
+
+	execute_quoted mkdir -p "$dest"
+
+	# bots.json carries the roster, the personas, and each bot's project
+	# paths; default-bot.json maps account emails to default bots. Both are personal
+	# data, so the exported snapshot stays local (gitignored) and is never
+	# committed.
+	for file in bots.json default-bot.json; do
+		if [ -f "$omb_dir/$file" ]; then
+			copy_single "$omb_dir/$file" "$dest/$file"
+		else
+			# Prune a snapshot the app no longer has instead of leaving the
+			# previous export in place.
+			execute_quoted rm -f "$dest/$file"
+			log_warning "Skipped (not found): $omb_dir/$file"
+		fi
+	done
+
+	# Per-bot SOUL.md mirrors are derived state the app regenerates on every
+	# save, so they are not exported. Remove any left by an earlier export.
+	if [ -d "$dest/bots" ]; then
+		execute_quoted rm -rf "$dest/bots"
+	fi
+
+	log_warning "The exported roster holds personas, project paths, and account emails"
+	log_warning "It is gitignored and must never be committed to this public repository"
+	log_warning "Transcripts, attachments, credentials, and databases are not exported"
+	log_warning "Full recovery: Settings → Import & export → Export full backup (encrypted .ombbackup)"
+	log_success "OpenMausBot configs generated"
+}
+
 generate_codiff_configs() {
 	log_info "Generating Codiff configs..."
 
@@ -1128,10 +1219,13 @@ sanitize_absolute_paths() {
 		if (!home) process.exit(0);
 
 		function walk(dir) {
+			if (fs.lstatSync(dir).isSymbolicLink()) return;
 			const files = fs.readdirSync(dir);
 			for (const file of files) {
 				const fullPath = path.join(dir, file);
-				const stat = fs.statSync(fullPath);
+				// lstat: a symlink is neither a directory nor a file here, so the
+				// walk never follows one out of configs/ into live app data.
+				const stat = fs.lstatSync(fullPath);
 				if (stat.isDirectory()) {
 					walk(fullPath);
 				} else if (stat.isFile()) {
@@ -1280,6 +1374,9 @@ main() {
 	generate_codiff_configs
 	echo
 
+	generate_openmausbot_configs
+	echo
+
 	generate_devin_configs
 	echo
 
@@ -1293,6 +1390,10 @@ main() {
 	echo
 
 	sanitize_absolute_paths
+	echo
+
+	# Restore canonical guidance after exports from older home-directory profiles.
+	execute_quoted bash "$SCRIPT_DIR/scripts/sync-token-efficiency.sh"
 	echo
 
 	log_success "Config generation complete!"

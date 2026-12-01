@@ -77,7 +77,20 @@ installation and passed to Git Bash in the same process; no separate prerequisit
 is needed after a successful install. The wrapper skips Git Bash login profiles so an older shell PATH cannot
 hide these tools. Approve only the package installer's elevation prompt; the wrapper does not relaunch the full
 configuration installer as administrator. If approval is denied, setup stops and can be rerun safely.
-Native Windows uses Node/npm, not Bun, for package installation; Linux, macOS, and WSL keep Bun-first behavior.
+Native Windows uses Node/npm, not Bun, for npm package installation; Linux, macOS, and WSL keep Bun-first behavior.
+Amp is not installed through npm. Setup uses the [official Amp installers](https://ampcode.com/docs/cli):
+`install.ps1` on native Windows (including Git Bash), and `install.sh` on macOS, Linux, and WSL.
+Setup checks `amp version` and only reuses the binary in `AMP_HOME/bin` (default: `~/.amp/bin`);
+finding another command on PATH is not enough, including an npm shim under a custom prefix.
+Symlinks to the official binary are recognised and do not trigger an npm warning.
+An exported Bash `amp()` function produces a warning; setup verifies the official binary directly without removing or unsetting the function.
+`AMP_HOME` may be a Windows path or a Git Bash path; setup converts it for each side, so the
+official installer and the verification always use the same directory.
+Our wrapper promotes the official bin directory in the current Bash and PowerShell processes only.
+The official Windows `install.ps1` adds `AMP_HOME\bin` (default: `.amp\bin`) to the saved User PATH when absent;
+it does not reorder an existing entry. The official Unix `install.sh` can add `~/.local/bin` to a shell profile
+when needed. These official-installer changes persist across sessions; the wrapper's promotion does not.
+The PowerShell wrapper checks Amp only if it was accepted in setup; declining Amp leaves other tool installs unaffected.
 
 The one-line command and `-y` / `--yes` use these default categories:
 
@@ -128,6 +141,104 @@ cannot be found, close all terminal windows and reopen PowerShell. If `winget` i
 select **Git from the command line and also from 3rd-party software**. Do not bypass package lifecycle errors
 with `--ignore-scripts`: native binaries can remain uninstalled.
 
+#### Windows recovery: Amp command priority
+
+If `amp` reports an incompatible npm build, or PowerShell blocks `AppData\Roaming\npm\amp.ps1`,
+check command selection before changing anything. The wrapper verifies the official binary, puts its directory
+first in the current PowerShell process PATH, and checks command selection again. A shadowing alias, function,
+or a PATH entry that a new terminal would pick first is reported as a warning and does not fail the rest of
+the setup; only a missing or broken official binary fails the run.
+
+```powershell
+Get-Command amp -All
+$ampHome = if ($env:AMP_HOME) { $env:AMP_HOME } else { Join-Path $env:USERPROFILE '.amp' }
+$ampBin = Join-Path $ampHome 'bin'
+& (Join-Path $ampBin 'amp.exe') version
+# Current session only: prefer the official binary, without removing npm or other tools.
+$env:Path = "$ampBin;$env:Path"
+Get-Command amp -All
+amp version
+```
+
+For future sessions, open Windows **Environment Variables** and place the official Amp bin directory before
+`AppData\Roaming\npm` in PATH, then close and reopen PowerShell. Do not replace the full PATH or remove npm's
+directory: other tools can need it. Review any `amp` alias or function separately; PATH does not override those.
+If the official binary is missing, install it with
+`Invoke-RestMethod https://ampcode.com/install.ps1 | Invoke-Expression`, then repeat the checks above.
+Do not reinstall `@ampcode/cli` through npm or lower execution policy to run its stale shim. Setup does not
+uninstall existing copies, delete shims, or change execution policy. A direct binary version failure needs
+investigation; changing PATH alone cannot repair an incompatible binary.
+In Bash or Git Bash, run `type amp` in your own shell to check for a function. Unexported functions from
+shell profiles are not visible to the child Bash process running setup.
+
+Claude is skipped only when `claude --version` succeeds with nonempty output. A broken shim (including a
+missing native binary) is repaired even with `--yes`, then checked again. npm installs for Claude and OpenCode
+explicitly include optional platform packages and enable lifecycle scripts for that command only; Claude
+repair also uses `--force`. When npm supports script approval, Claude installation adds
+`--allow-scripts=@anthropic-ai/claude-code` to permit only that package's lifecycle scripts for that invocation.
+Older npm versions without this setting omit the flag. These options do not change user/global npm settings
+or approve scripts for other packages. Installation still fails if the final `claude --version` check fails.
+If OpenCode postinstall reports `ECONNRESET`, its platform download failed; the log alone does not identify
+the network cause. Check registry connectivity and your network/proxy policy, then retry
+`npm install -g @opencode/cli --include=optional --ignore-scripts=false`, verify `opencode --version`, and rerun
+setup. Optional catalog tools, including OpenCode 2, AI Launcher (`ai-switcher`), and Pi, warn and continue
+after installation or verification fails. Setup lists failed/skipped optional components at the end and
+skips their configurations for that run. Rerun setup to retry them. Claude, Amp, Codex, prerequisite checks,
+and required integration dependencies (including qmd, ctx, and Plannotator) still fail setup with a nonzero
+exit code. Optional failure does not mean that tool was installed successfully.
+
+AI Launcher reports success only after its installer succeeds and `ai --version` returns nonempty output
+successfully. On native Windows, setup downloads the official release directly instead of executing the
+upstream installer, which has no download retries and writes directly to the installed binary. The new
+release is staged beside the destination, checked against the release's SHA-256 checksum, and run with
+`--version` before it replaces `ai.exe`. Failed downloads, checksum checks, or staged health checks preserve
+the existing binary. A missing Windows architecture asset is reported, not substituted with another build.
+
+Shared installer downloads make at most three GET attempts for curl connection/partial-transfer/timeout/
+empty-response/receive errors (7, 18, 28, 52, 56), with 1-second then 2-second waits. Curl 35 retries only
+when that attempt's stderr matches `connection (was )?reset`, ignoring case. Generic TLS handshake errors,
+HTTP errors, and TLS certificate failures do not retry. Earlier attempts and stdout cannot enable a retry.
+Each attempt has a 15-second connection limit and 120-second transfer limit. Persistent TLS resets stop
+after three attempts; retries do not identify the cause or repair certificate, protocol, or proxy problems.
+TLS verification remains enabled on every attempt.
+Partial files are restarted, not appended; checksum verification still applies. Downloaded scripts
+and npm installs are never automatically replayed. This can recover a transient interruption, not repair
+a persistent network problem. Unix/WSL AI Launcher installation still uses the upstream installer.
+
+#### Windows recovery: Pi and persistent download resets
+
+npm already retries eligible registry reads (default `fetch-retries=2`, delays of 10 to 60 seconds, and a
+5-minute per-request timeout). Local settings can differ. Setup does not add an outer Pi install retry or
+change user/global npm settings. Check the configured registry and effective retry count first:
+
+```powershell copy Copy Registry Checks
+node --version
+npm --version
+npm config get registry
+npm config get fetch-retries
+npm ping
+```
+
+`npm ping` tests registry metadata access only, not every package tarball or GitHub release download.
+Pi's `EPERM` cleanup warnings do not establish why Windows refused a removal. Save the npm debug log,
+close any Pi process you started, and use Resource Monitor or Process Explorer to check the exact failing
+path for an open handle. Check that directory's permissions if no handle is found. Do not stop all Node
+processes, run blanket deletion/cache cleanup, disable TLS checks, or use administrator mode as a workaround.
+After network access and any confirmed file-access problem are resolved, retry once from PowerShell:
+
+```powershell copy Copy Pi Recovery
+npm install -g @earendil-works/pi-coding-agent --loglevel=http --timing
+pi --version
+```
+
+Run the health check even if npm reports success. If failures persist, share the **redacted npm debug log**
+with failed URL host/path, HTTP status or socket error, attempt counts, timestamps, and Node/npm versions.
+For AI Launcher, include Git Bash's `curl --version` and a redacted verbose trace of the failing release
+asset GET, including redirects and response headers. Say whether a proxy/VPN is in use and whether another
+approved network reproduces it. Remove tokens, cookies, proxy credentials, and signed URL query strings.
+For `EPERM`, include the exact affected path, the confirmed handle/permission findings, and whether the error
+also occurs during the isolated Pi retry. These are needed to separate local file access from network resets.
+
 Optional qmd requires Node.js >=22 on native Windows. Its installer prioritizes the real `node.exe` directory
 and npm's global prefix in the same Git Bash session, ahead of stale Bun launchers or extensionless Node copies
 in `~/.local/bin`. Those old files are not deleted. In npm 11.19.1, unreviewed `allowScripts` entries warn but
@@ -135,12 +246,49 @@ still run unless strict policy is enabled. The installer does not change npm scr
 build errors and approve only required packages if your policy requires it; do not enable all scripts globally.
 On Windows ARM64, qmd keyword indexing/search works, but sqlite-vec currently warns that vector search is unsupported.
 
-Optional Plannotator installs only the official v0.28.23 Windows release binary (x64 or ARM64), with a pinned
+Optional Plannotator installs only the official v0.29.0 Windows release binary (x64 or ARM64), with a pinned
 SHA-256 hash. It uses `%LOCALAPPDATA%\plannotator` and updates only the current Git Bash PATH. No remote
 PowerShell script, policy bypass, persistent PATH change, sidecar, skill, or agent-settings edit is used.
 The direct method avoids an upstream PowerShell `$Minimal`/`$minimal` variable collision. Failure output gives
 the release URL, expected hash, and destination for manual recovery. In a separate terminal, add that directory
 and npm's global prefix to your user PATH, or use full executable paths. Unix/WSL installation paths are unchanged.
+
+#### Plannotator installation and Inbox CLI
+
+On macOS, Linux, and WSL, install Plannotator with the official installer:
+
+```bash
+curl -fsSL https://plannotator.ai/install.sh | bash
+```
+
+The default my-ai-tools installation runs this same installer on Unix-like systems. On native Windows,
+it uses the pinned official v0.29.0 binary fallback documented above instead of executing a remote PowerShell script.
+
+After installation, use the `plannotator inbox` command to open and manage the local Inbox:
+
+```bash
+# Start the Inbox and open it in your browser
+plannotator inbox
+
+# Open the running Inbox and print its URL without blocking
+plannotator inbox --open
+
+# Start it in the background and print the URL without opening a browser
+plannotator inbox --background
+
+# Check whether it is running, including its URL and data directory
+plannotator inbox status
+
+# Run the stdio MCP server for an agent that has no native Inbox integration
+plannotator inbox mcp
+```
+
+The installer configures `plannotator inbox mcp` for supported MCP clients. For agents with a native
+Inbox integration, use the agent's `plannotator_inbox` tool when available. The Inbox tool is enabled for
+new sessions after the Inbox has been started once; restart the agent to load it in an existing session.
+
+Use `plannotator inbox stop` only when you want to stop the shared Inbox, because other agent sessions use
+the same process. Run `plannotator inbox --help` for the complete CLI reference.
 
 If the wrapper says all prerequisites are met but Bash then reports missing Node/npm, check that the downloaded
 `install.ps1` includes `Find-Node` and the `OpenJS.NodeJS.LTS` installation step. A stale web deployment can serve
@@ -197,7 +345,7 @@ The repository currently contains configuration or integration support for:
 | --- | --- |
 | Primary assistants | Claude Code, OpenCode, Amp, Codex, Cursor, Pi, Oh My Pi, Antigravity, Kilo, Kimi Code, Muse Code |
 | Additional CLIs | CommandCode, GitHub Copilot CLI, Gemini CLI, Grok CLI, MiMo-Code, Qoder CLI, DeepSeek Harness, Kiro CLI, Devin CLI, Factory Droid, Cline, Reasonix |
-| Workflow and desktop tools | Conductor, ThinkRail, Delta, Codiff, Hunk, ctx, herdr, Orca, AI Launcher, CCS, fx, Open Code Review |
+| Workflow and desktop tools | Conductor, ThinkRail, Delta, Codiff, OpenMausBot, Hunk, ctx, herdr, Orca, AI Launcher, CCS, fx, Open Code Review, ghui |
 
 Some installers are platform-specific, and optional tools are skipped when they are not detected. Gemini CLI is
 deprecated for Google One and unpaid tiers; use the `--migrate-gemini` option to move its configuration to
@@ -284,6 +432,25 @@ biome check .
 
 See [`TESTING.md`](TESTING.md) for focused test commands and [`CONTRIBUTING.md`](CONTRIBUTING.md) for repository
 conventions.
+
+### Update shared agent guidelines
+
+Edit [`configs/token-efficiency.md`](configs/token-efficiency.md),
+[`configs/experiment-workspaces.md`](configs/experiment-workspaces.md), or
+[`configs/test-writing-guidance.md`](configs/test-writing-guidance.md), then run:
+
+```bash
+./scripts/sync-token-efficiency.sh
+./scripts/sync-token-efficiency.sh --check
+```
+
+The script syncs these sections across the managed profiles. Experiment Workspaces also covers the Claude Code
+profile and the root `AGENTS.md` and `GEMINI.md`; Test-writing guidance also covers the Claude Code profile and
+the root `AGENTS.md`. Do not edit these generated sections in individual profiles;
+the CI check rejects drift from the canonical files. The workspace guideline uses `try` when available, but
+the installer does not install it. It requires shell integration; fresh experiments use an interactive selector,
+with fallbacks for agent shells without a terminal. `generate.sh` restores the canonical sections after export,
+so an older home-directory profile cannot remove them.
 
 ## 🎨 GitHub Coding Taste Generator
 

@@ -29,11 +29,15 @@ TOOL_ALLOWLIST_YES=(
 	plannotator
 )
 WITH_INTEGRATIONS=true
+FAILED_OPTIONAL_TOOLS=()
 
 tool_allowed() {
 	local name="$1"
-	[ "$YES_TO_ALL" != true ] && return 0
 	local t
+	for t in "${FAILED_OPTIONAL_TOOLS[@]}"; do
+		[ "$t" != "$name" ] || return 1
+	done
+	[ "$YES_TO_ALL" != true ] && return 0
 	for t in "${TOOL_ALLOWLIST_YES[@]}"; do
 		[ "$t" = "$name" ] && return 0
 	done
@@ -83,10 +87,13 @@ INSTALL_SEQUENCE=(
 	"mimo:install_mimo"
 	"open_code_review:install_open_code_review"
 	"plannotator:install_plannotator_if_needed"
+	# OpenMausBot is a desktop app; opt in with --with-tools=openmausbot.
+	"openmausbot:install_openmausbot"
 )
 
 run_install_sequence() {
 	local entry key installer
+	FAILED_OPTIONAL_TOOLS=()
 	for entry in "${INSTALL_SEQUENCE[@]}"; do
 		key="${entry%%:*}"
 		installer="${entry#*:}"
@@ -102,7 +109,16 @@ run_install_sequence() {
 			if [ "$YES_TO_ALL" = true ] && [ "$key" = "ctx" ]; then
 				CTX_INSTALL_NO_SETUP=1 "$installer"
 			else
-				"$installer"
+				case "$key" in
+				# Core agents and prerequisites for enabled integrations stay fatal.
+				qmd | claude | amp | codex | ctx | plannotator) "$installer" ;;
+				*)
+					if ! "$installer"; then
+						FAILED_OPTIONAL_TOOLS+=("$key")
+						log_warning "Skipping $key after installation or verification failed; continuing with remaining tools."
+					fi
+					;;
+				esac
 			fi
 		else
 			log_info "Skipping $key installer (not in -y allowlist)"
@@ -1265,6 +1281,54 @@ copy_amp_configs() {
 	log_info "Detected Amp (via $amp_status)"
 	execute_quoted mkdir -p "$HOME/.config/amp"
 	execute_quoted cp "$SCRIPT_DIR/configs/amp/settings.json" "$HOME/.config/amp/"
+	if [ -f "$SCRIPT_DIR/configs/amp/orb-dispatch.sh" ]; then
+		# Install a real file, not a link: install.sh removes its temporary
+		# checkout after install, so a link would go dangling. Stage the copy
+		# with mktemp, which creates the stage file exclusively: a leftover
+		# link at a fixed name could redirect the copy or the rename. Keep
+		# the stage next to the destination so the rename below is atomic,
+		# and on any failure warn and keep the installed dispatcher instead
+		# of aborting the install under set -e. The rename replaces a
+		# destination link instead of writing through it.
+		local amp_dispatch="$HOME/.config/amp/orb-dispatch.sh"
+		local amp_dispatch_template="$HOME/.config/amp/.orb-dispatch.sh.XXXXXX"
+		local amp_dispatch_stage=""
+		if [ "$DRY_RUN" = true ]; then
+			# execute_quoted only logs under --dry-run, so mktemp never runs
+			# and the captured stage path would be empty. Use the template so
+			# the plan still names the staged file and the destination.
+			amp_dispatch_stage="$amp_dispatch_template"
+			execute_quoted mktemp "$amp_dispatch_template"
+		elif ! amp_dispatch_stage="$(execute_quoted mktemp "$amp_dispatch_template")"; then
+			log_warning "Failed to stage the orb dispatcher - keeping the installed one"
+		fi
+
+		if [ -n "$amp_dispatch_stage" ]; then
+			# chmod u+x sets the owner execute bit explicitly: chmod +x adds
+			# no execute bit at all under a restrictive umask such as 0177.
+			if execute_quoted cp "$SCRIPT_DIR/configs/amp/orb-dispatch.sh" "$amp_dispatch_stage" &&
+				execute_quoted chmod u+x "$amp_dispatch_stage"; then
+				# A link to a directory would make the rename move the staged file
+				# into it instead of replacing the path.
+				if [ -L "$amp_dispatch" ] && [ -d "$amp_dispatch" ]; then
+					execute_quoted rm -f "$amp_dispatch"
+				fi
+				# A real directory cannot be replaced by the rename: mv would move
+				# the staged file into it and leave the dispatcher path a
+				# directory, which Amp cannot execute.
+				if [ -d "$amp_dispatch" ]; then
+					log_warning "The orb dispatcher path is a directory - keeping the installed one"
+					execute_quoted rm -f "$amp_dispatch_stage"
+				elif ! execute_quoted mv -f "$amp_dispatch_stage" "$amp_dispatch"; then
+					log_warning "Failed to install the orb dispatcher - keeping the installed one"
+					execute_quoted rm -f "$amp_dispatch_stage"
+				fi
+			else
+				log_warning "Failed to install the orb dispatcher - keeping the installed one"
+				execute_quoted rm -f "$amp_dispatch_stage"
+			fi
+		fi
+	fi
 
 	if [ -f "$SCRIPT_DIR/configs/amp/AGENTS.md" ]; then
 		execute_quoted cp "$SCRIPT_DIR/configs/amp/AGENTS.md" "$HOME/.config/amp/"
@@ -2977,6 +3041,12 @@ main() {
 		log_info "Opt in with --with-integrations; add tools with --with-tools=fx,cursor (or other catalog names)."
 	fi
 
+	if [ "${#FAILED_OPTIONAL_TOOLS[@]}" -gt 0 ]; then
+		log_warning "Setup complete with optional components skipped."
+		log_warning "Failed/skipped optional components: ${FAILED_OPTIONAL_TOOLS[*]}"
+		log_info "Their configurations were skipped. Review errors above and rerun setup to retry."
+		return 0
+	fi
 	log_success "Setup complete!"
 	if [ "$YES_TO_ALL" = true ] && [ "$WITH_INTEGRATIONS" != true ]; then
 		log_info "Default CLIs installed. No bundled integrations were enabled."

@@ -179,7 +179,10 @@ export default function fusionAgents(amp: PluginAPI) {
 		inputSchema: {
 			type: "object",
 			properties: {
-				task: { type: "string", description: "Bounded implementation specification." },
+				task: {
+					type: "string",
+					description: "Bounded implementation specification.",
+				},
 			},
 			required: ["task"],
 		},
@@ -230,7 +233,7 @@ export default function fusionAgents(amp: PluginAPI) {
 
 	const lead = amp.createAgent({
 		name: "fusion-lead",
-		model: "xai/grok-4.6",
+		model: "xai/grok-4.7",
 		instructions: LEAD_INSTRUCTIONS,
 		tools: LEAD_TOOLS,
 		reasoningEffort: "high",

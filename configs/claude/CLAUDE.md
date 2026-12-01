@@ -2,6 +2,10 @@
 
 Use judgment. These instructions define outcomes, not a mandatory workflow.
 
+## Test-writing guidance
+
+- Do not write tests for functions or code with cognitive complexity less than or equal to 5, unless they contain regular expressions. Measure it with [`github.com/moznion/cccc`](https://github.com/moznion/cccc) in the languages it supports. cccc does not analyze shell or Bats; for that code, estimate it by hand (+1 for each `if`, `case`, loop, and `&&`/`||` sequence, plus 1 for each nesting level), and write the test when unsure.
+
 ## Task Completion
 
 - Define observable done conditions from the request, including the checks needed to confirm them.
@@ -28,7 +32,7 @@ Use judgment. These instructions define outcomes, not a mandatory workflow.
 
 For familiar, focused work, proceed with existing patterns. For unfamiliar or complex work:
 
-1. Identify unknowns with `/blindspots` or the `blindspot-pass` skill.
+1. Identify unknowns with the `blindspot-pass` skill (`/blindspot-pass`).
 2. Use `context-discovery`, graph, git history, and documentation tools only as the task requires.
 3. Use `/interview-me` when an unanswered question would materially change the solution.
 4. Propose phased plans only for large or risky changes.
@@ -37,7 +41,7 @@ Apply reasoning to new situations (context over constraints).
 
 ## Tools for Discovery
 
-- `/blindspots [task]` - Find unknown unknowns before starting
+- `/blindspot-pass [task]` - Find unknown unknowns before starting
 - `/interview-me [feature]` - Clarify spec gaps with targeted questions
 - `/map-from [reference]` - Learn from example code
 - Context discovery (`context-discovery` skill) - Proactive MCP tool usage
@@ -117,3 +121,13 @@ Don't assume tradeoffs. Challenge constraints:
 - Ask "what if we just did all of it?"
 - Use tools to make hard things easy
 - For more details, read `~/.ai-tools/fable-guide.md` section on "Being Unreasonable".
+
+## Experiment Workspaces
+
+- When the [`try` CLI](https://github.com/tobi/try) is available, use it to create isolated experiment directories and Git worktrees. my-ai-tools does not install it.
+- Load the shell integration in the shell that runs your commands: `eval "$(try init)"` for bash/zsh. Without it, `try` only prints shell commands. If the wrapper cannot run (for example, no `/dev/tty`), use the fallbacks below.
+- Run `try . <name>` from the repository root for a worktree, or `try clone <url> [name]` for an external repository. Confirm that the new directory is a worktree or clone before editing; `try` can hide worktree creation failures. For a PR clone, also verify that HEAD matches the requested PR revision; a failed fetch can leave the default branch checked out. If creation fails, diagnose it and use the fallback with a new path.
+- For a fresh experiment, run `try <name>` and press Ctrl-T in the interactive selector to create a directory; selecting an existing match does not create one. `try new <name>` is a search, not a creation subcommand. Without a terminal, create a new date-prefixed directory under `${TRY_PATH:-$HOME/src/tries}` with `mkdir` instead; choose an unused path.
+- Worktrees and fresh experiments use date-prefixed names under `$TRY_PATH` (default: `~/src/tries`). A clone with a custom name uses that name without a date prefix; an unnamed clone uses `YYYY-MM-DD-<user>-<repo>`. Use the printed path in later commands; directory changes apply only to the invoking shell.
+- `try .` worktrees and `try clone` of a pull request URL start on a detached HEAD. Run `git switch -c <branch>` in the experiment directory before you commit.
+- Keep experiments under the tries directory instead of ad hoc `/tmp` folders. When `try` is unavailable or unsuitable, use `git worktree add -b <branch> <path>` for a repository with a commit, `git clone <url> <path>` for an external repository, or `mkdir` for a fresh experiment.

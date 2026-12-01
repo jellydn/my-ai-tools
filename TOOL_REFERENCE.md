@@ -68,7 +68,7 @@ The lead hands off exact skill paths plus `OBJECTIVE / FILES / INTERFACES / CONS
 | **Qoder CLI**   | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | -                                                                                                                                                                                                                                              |
 | **DeepSeek Harness** | context7, sequential-thinking, qmd, fff, sem, ctx                                                                     | Cordis plugin composition; global `AGENTS.md`; native DeepSeek model route                                                                                                                                                                      |
 | **Kiro CLI**    | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | Steering files (AGENTS.md), slash commands, MCP servers, ACP. Plannotator agent is manual (`plannotator-review`, `plannotator-annotate`)                                                                                                       |
-| **Reasonix**    | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | DeepSeek-native; prefix-cache loop; `[[plugins]]` MCP in config.toml; ACP (`reasonix acp`); `REASONIX.md`/`AGENTS.md` memory; Kanagawa theme staged                                                                                            |
+| **Reasonix**    | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | DeepSeek-native; prefix-cache loop; `[[plugins]]` MCP in config.toml; ACP (`reasonix acp`); `REASONIX.md`/`AGENTS.md` memory; Cobalt theme staged (custom `themes/cobalt/theme.json`)                                                                                            |
 | **ThinkRail**   | Reads Pi's `~/.pi/agent/mcp.json`; project servers require approval                                                         | Pi-based IDE; reuses portable skills, isolated Git worktrees, and a spec graph; no separate managed profile                                                                                                                                   |
 | **Delta**       | — (desktop app — model providers are configured in settings)                                                              | Personal rules (`~/.config/delta/AGENTS.md`), isolated checkouts, collaborative threads                                                                                                                                                        |
 | **Codiff**      | — (desktop app — uses configured agent backend via settings)                                                               | —                                                                                                                                                                                                                                              |
@@ -516,7 +516,7 @@ npx skills add jellydn/my-ai-tools --yes --global --agent claude-code
 # Or install interactively (select which skills to install)
 npx skills add jellydn/my-ai-tools --global --agent claude-code
 
-# Available skills: accountable-engineering, prd, ralph, qmd-knowledge, codemap, adr, babysit-pr, handoffs, pickup, pr-review, slop, tdd, code-quality-review, commit-atomic, draft-pull-request, diagnosing-bugs, docs-update, llm-wiki, plannotator-setup-goal, portless-local, security-audit, tmux, visual-pr, blindspot-pass, implementation-logger, quiz-me, spec-interview, capability-experiments, code-review, context-discovery, doc-search, git-context, orchestrating-fusion
+# Available skills: accountable-engineering, prd, ralph, qmd-knowledge, codemap, adr, babysit-pr, handoffs, pickup, pr-review, slop, tdd, code-quality-review, commit-atomic, draft-pull-request, diagnosing-bugs, docs-update, llm-wiki, plannotator-setup-goal, portless-local, security-audit, tmux, visual-pr, blindspot-pass, implementation-logger, quiz-me, spec-interview, capability-experiments, code-review, context-discovery, doc-search, git-context, orchestrating-fusion, fresh-context-review
 # Skills are installed to ~/.agents/skills/ with symlinks in ~/.claude/skills/
 ```
 
@@ -844,6 +844,7 @@ reported, and Visual Recap uses hosted Plan storage unless local-files privacy m
 | **mac-OCR**                | [privatenumber/mac-ocr](https://github.com/privatenumber/mac-ocr)                                             | macOS CLI for OCR and searchable PDFs using Apple's Vision framework                                                                                                                                                           |
 | **Archify**                | [tt-a1i/archify](https://github.com/tt-a1i/archify)                                                           | Turn a codebase or system description into a polished, interactive system map directly in chat. Supports architecture, workflow, sequence, data-flow, and lifecycle diagrams.                                                  |
 | **pstack**                 | [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude)                               | Rigorous agent workflows for planning, implementation, review, and verification. The `poteto-mode` skill routes goals to the appropriate playbook across multiple agent harnesses.                                                     |
+| **ub-mode**                | [unclebob/ub-mode](https://github.com/unclebob/ub-mode)                                                       | Disciplined software engineering workflow: make it work, make it right, then practice with TDD, root-cause fixes, CRAP/Dryer/Mutator quality gates, and small verified commits.                                            |
 
 **Installation:**
 
@@ -871,6 +872,7 @@ npx skills add Gentleman-Programming/engram --skill engram-memory --global --age
 npx skills add ctxrs/ctx --global --agent claude-code
 npx skills add tt-a1i/archify --skill archify --global --agent claude-code
 npx skills add michael-denyer/pstack-claude --skill poteto-mode --global --agent claude-code
+npx skills add unclebob/ub-mode --skill ub-mode --global --agent claude-code
 ```
 
 ### Configuration Files
@@ -957,11 +959,12 @@ curl -fsSL https://opencode.ai/install | bash
 
 Copy [`configs/opencode/opencode.json`](configs/opencode/opencode.json) to `~/.config/opencode/`:
 
+The terminal-UI theme is not part of this file: OpenCode 2 keeps it in the user-owned `~/.config/opencode/cli.json` (`{"theme": {"name": "cobalt2"}}`), which this repo does not manage.
+
 ```json
 {
 	"$schema": "https://opencode.ai/config.json",
 	"instructions": ["~/.ai-tools/best-practices.md", "~/.ai-tools/MEMORY.md"],
-	"theme": "kanagawa",
 	"default_agent": "plan",
 	"mcp": {
 		"context7": {
@@ -1224,12 +1227,36 @@ AI coding assistant by Modular. [Homepage](https://ampcode.com)
 ### Installation
 
 ```bash
+# macOS, Linux, and WSL
 curl -fsSL https://ampcode.com/install.sh | bash
-````
+```
+
+For native Windows, use the official PowerShell installer, not an npm package:
+
+```powershell
+Invoke-RestMethod https://ampcode.com/install.ps1 | Invoke-Expression
+$ampHome = if ($env:AMP_HOME) { $env:AMP_HOME } else { Join-Path $env:USERPROFILE '.amp' }
+& (Join-Path $ampHome 'bin\amp.exe') version
+Get-Command amp -All
+amp version
+```
+
+The default binary is `$env:USERPROFILE\.amp\bin\amp.exe`; `AMP_HOME` overrides the `.amp` directory
+and may be a Windows path or a Git Bash path, because setup converts it for each side.
+Use a Windows path for `AMP_HOME` in PowerShell. Git Bash paths are converted for the official Windows installer.
+Setup puts the verified official bin directory before npm in the current PowerShell process PATH, then checks command selection.
+This wrapper promotion is session-only. The official Windows `install.ps1` adds `AMP_HOME\bin` (default: `.amp\bin`) to the saved User PATH when absent, but does not reorder an existing entry. The official Unix `install.sh` can add `~/.local/bin` to the user's shell profile when needed.
+If a separate session still selects an old npm `amp.ps1` or `amp.cmd`, put the official bin directory before npm in that session's PATH.
+An exported Bash `amp()` function is reported as shadowing; setup verifies the official binary directly and leaves the function unchanged.
+Use `type amp` in your own Bash shell to check for unexported profile functions, which the child setup process cannot see.
+Do not weaken execution policy to run the stale shim. See [Windows Amp recovery](README.md#windows-recovery-amp-command-priority)
+for session-only PATH guidance. Setup does not remove existing installations. See [official CLI guidance](https://ampcode.com/docs/cli).
 
 ### Configuration
 
-Copy [`configs/amp/settings.json`](configs/amp/settings.json) to `~/.config/amp/`:
+Copy [`configs/amp/settings.json`](configs/amp/settings.json) to `~/.config/amp/`. `./cli.sh` copies [`configs/amp/orb-dispatch.sh`](configs/amp/orb-dispatch.sh) to `~/.config/amp/orb-dispatch.sh` as a real executable file, so the copy survives removal of the checkout.
+
+For self-hosted smolvm orbs, follow the [setup and operations runbook](docs/amp-orbs.md). No skill or fish function is required.
 
 ```json
 {
@@ -1453,10 +1480,18 @@ args = [ "-y", "@react-grab/mcp", "--stdio" ]
 command = "logpilot"
 args = ["mcp-server"]
 
-# node_repl ships inside ChatGPT.app. Leave it disabled when that binary is absent.
 [mcp_servers.node_repl]
-command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
 enabled = false
+args = []
+command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
+env_vars = [
+  "BROWSER_USE_ACCESS_EXECUTOR_ID",
+  "BROWSER_USE_ACCESS_PIPE_PATH",
+  "BROWSER_USE_ACCESS_VERIFYING_IDENTITY",
+]
+startup_timeout_sec = 120
+# Requires the ChatGPT.app cua_node binary; Codex fails MCP startup without it.
+# The [mcp_servers.node_repl.env] block in configs/codex/config.toml carries the browser-use overrides.
 ```
 
 ### Custom Agents
@@ -1697,7 +1732,7 @@ agy
 
 Key defaults from [`configs/antigravity-cli/settings.json`](configs/antigravity-cli/settings.json):
 
-- **Default model**: `Gemini 3.6 Flash (High)`
+- **Default model**: `GPT-OSS 120B (Medium)`
 - **Tool permission**: `proceed-in-sandbox`
 - **Allowlist additions**: codebase-memory MCP tools (`search_graph`, `list_projects`, `get_code_snippet`, `trace_path`, `search_code`), GitHub PR lookup, `bun test`, `qmd`, `git worktree`
 - **Deny list**: `git reset --hard`, `git push --force`, `rm -rf`
@@ -1830,14 +1865,14 @@ Located in [`configs/pi/`](configs/pi/):
 - [`settings.json`](configs/pi/settings.json) - Global settings with package registrations
 - [`models.json`](configs/pi/models.json) - Provider and model definitions (google-antigravity, ollama)
 
-The installer copies the repo-managed files `configs/pi/settings.json` and `configs/pi/models.json` to `~/.pi/agent/settings.json` and `~/.pi/agent/models.json` respectively. The default settings configure `commandcode` as the default provider with `deepseek/deepseek-v4.1-flash` as the default model (OmniRoute `paid`/`free`/`premium` remain available in `enabledModels`). You can inspect or edit them at `~/.pi/agent/settings.json` after installation.
+The installer copies the repo-managed files `configs/pi/settings.json` and `configs/pi/models.json` to `~/.pi/agent/settings.json` and `~/.pi/agent/models.json` respectively. The default settings configure `openrouter` as the default provider with `~deepseek/deepseek-v4-flash-latest` as the default model (OmniRoute `paid`/`free`/`premium` remain available in `enabledModels`). You can inspect or edit them at `~/.pi/agent/settings.json` after installation.
 
 **Key Settings:**
 
-- **Default Model**: `deepseek/deepseek-v4.1-flash`
-- **Default Provider**: `commandcode`
+- **Default Model**: `~deepseek/deepseek-v4-flash-latest`
+- **Default Provider**: `openrouter`
 - **Default Thinking Level**: `high`
-- **Theme**: `kanagawa`
+- **Theme**: `cobalt` (custom theme in `~/.pi/agent/themes/`)
 - **Permission Level**: `high`
 - **Quiet Startup**: Enabled (skips changelog on launch)
 - **Hide Thinking Block**: Enabled (hides thinking process)
@@ -3122,7 +3157,7 @@ Or run this repo's installer:
 
 ### Configuration
 
-The checked-in [`configs/hunk/config.toml`](configs/hunk/config.toml) is installed to `$XDG_CONFIG_HOME/hunk/config.toml`, or `~/.config/hunk/config.toml` when `XDG_CONFIG_HOME` is unset. It selects Hunk's built-in Kanagawa Wave theme and shows agent notes when a review opens.
+The checked-in [`configs/hunk/config.toml`](configs/hunk/config.toml) is installed to `$XDG_CONFIG_HOME/hunk/config.toml`, or `~/.config/hunk/config.toml` when `XDG_CONFIG_HOME` is unset. It selects the Cobalt custom theme (`[themes.cobalt2]`, based on `kanagawa-wave`) and hides agent notes when a review opens.
 
 Repository-specific settings can override the user config in `.hunk/config.toml`. CLI flags have the highest precedence. This integration does not change the global Git pager; opt in separately if desired:
 
@@ -3332,6 +3367,71 @@ codiff pr 75
 ```
 
 See the full [Codiff docs](https://github.com/nkzw-tech/codiff#readme) for details.
+
+</details>
+
+---
+
+## 🦊 OpenMausBot (Optional)
+
+OpenMausBot is an open-source Grok Bot alternative: a chat app where every bot in the sidebar is a real agent (Claude, Codex, or Grok CLI) running locally under the hood, with its own personality, model, computer, and connected apps. [Source](https://github.com/milind-soni/OpenMausBot) | [Website](https://www.openmausbot.com)
+
+<details>
+<summary><strong>Installation &amp; Configuration</strong></summary>
+
+### Installation
+
+The chat app ships as a released desktop build. The headless server/CLI (`openmausbot serve`, `openmausbot team apply`, `openmausbot run`) installs from npm.
+
+```bash
+# Headless CLI (server scripting, team apply, headless runs)
+npm install -g openmausbot
+
+# Desktop chat app: download the build for your OS
+open https://github.com/milind-soni/OpenMausBot/releases/latest
+```
+
+| Platform              | Package                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| macOS (Apple silicon) | [`OpenMausBot.dmg`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot.dmg)               |
+| macOS (Intel)         | [`OpenMausBot-intel.dmg`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot-intel.dmg)   |
+| Windows x64           | [`OpenMausBot-setup.exe`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot-setup.exe)   |
+| Ubuntu 24.04 x64      | [`OpenMausBot-amd64.deb`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot-amd64.deb) · [`OpenMausBot.AppImage`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot.AppImage) |
+
+OpenMausBot needs at least one agent CLI (`claude`, `codex`, or `grok`) installed and signed in; install any of them through this repo's own installer first. `install_openmausbot` installs the headless npm CLI (Node.js 24+) when it is not already on PATH and prints the desktop download link.
+
+### Configuration
+
+Managed configs live in [`configs/openmausbot/`](configs/openmausbot/). Application state lives in the OpenMausBot data directory (`$OMB_DATA_DIR`, or `~/.openmausbot/` by default):
+
+| Config             | Path                          | Managed by this repo              |
+| ------------------ | ----------------------------- | --------------------------------- |
+| Bot registry       | `~/.openmausbot/bots.json`    | Export only (`configs/openmausbot/bots.json`, gitignored); never written back |
+| Default bot        | `~/.openmausbot/default-bot.json` | Export only (`configs/openmausbot/default-bot.json`, gitignored); never written back |
+| Bot personas       | `~/.openmausbot/bots/<id>/SOUL.md` | Never — derived mirror of the roster |
+| Credentials        | `~/.openmausbot/config.json`, `~/.openmausbot/providers/` | Never — plaintext API keys and sign-in state stay local |
+| Transcripts & data | `messages.db`, `runtime.db`, `events/`, `native/`, `attachments/`, `bots/<id>/history.ndjson` | Never — live runtime state |
+
+Export is a strict opt-in so a plain `generate.sh` never reads live private state:
+
+```bash
+OPENMAUSBOT_EXPORT=1 ./generate.sh
+```
+
+The exported roster carries personas, absolute project paths, and account email addresses, so it is **gitignored** — this repository is public and the snapshot must never be committed.
+
+Install is off the default `-y` allowlist. An interactive run asks before it installs each optional tool, so answer yes for OpenMausBot. For an unattended run, add `-y`, which also installs the default allowlisted tools:
+
+```bash
+./cli.sh --with-tools=openmausbot      # interactive: prompts for each optional tool
+./cli.sh -y --with-tools=openmausbot   # unattended
+```
+
+The installer installs the headless CLI only. It requires Node.js 24 or newer and never writes to the app data directory. The export is a copy of live registry state (including task threads, project paths, and session cursors), not a transferable roster: the app does not read it back, and its conversations stay in `messages.db` / `runtime.db`, which are not exported.
+
+### Full recovery
+
+The repo export is a local copy of the registry files, not a full backup. For complete recovery use the app itself: **Settings → Import & export → Export full backup** writes an encrypted, password-protected `.ombbackup` containing bots, threads, attachments, memory, and routines, and **Settings → Import & export → Import backup** restores it. See the [upstream data and backups guide](https://github.com/milind-soni/OpenMausBot/blob/main/apps/docs/content/docs/self-hosting/data-and-backups.mdx).
 
 </details>
 
@@ -3683,6 +3783,27 @@ See [GitHub Issue #11](https://github.com/jellydn/my-ai-tools/issues/11) for det
 /claude-hud:setup
 ```
 
+### ghui
+
+[**ghui**](https://github.com/kitlangton/ghui) is a terminal UI for keeping up with open GitHub pull requests across repositories. It supports reviewing PR details and diffs, leaving diff comments, managing labels, changing draft state, merging, and opening PRs in GitHub.
+
+This repository documents ghui but does not install or configure it. Install it using one of the upstream-supported methods:
+
+```bash
+# macOS or Linux (recommended)
+brew install kitlangton/tap/ghui
+
+# Or with npm
+npm install -g @kitlangton/ghui
+```
+
+ghui requires the [GitHub CLI](https://cli.github.com/) to be installed and authenticated:
+
+```bash
+gh auth login
+ghui
+```
+
 ### Ponytail
 
 [**Ponytail**](https://ponytail.dev/) - Cross-agent ruleset that steers AI coding agents toward the least code that works. ([GitHub](https://github.com/DietrichGebert/ponytail))
@@ -3759,6 +3880,18 @@ npx skills add vercel-labs/agent-browser
 /plugin marketplace add sawyerhood/dev-browser
 /plugin install dev-browser@sawyerhood/dev-browser
 ```
+
+### agent-qa
+
+[**agent-qa**](https://github.com/vostride/agent-qa) - Natural-language web and mobile testing from vostride, with advanced memidex memory and self-improvement through learned application knowledge and replay. Run tests and inspect recorded evidence through the CLI or MCP server.
+
+```bash
+npm install -D agent-qa
+```
+
+For Codex or Claude Code subscription authentication, also run `npm install -D @vostride/agent-qa-subscription-auth`.
+
+Requires Node.js 24+ and a configured model. Follow the [quickstart](https://vostride.com/docs/agent-qa/quickstart) for browser installation and project setup. Runtime license: [FSL-1.1-ALv2](https://github.com/vostride/agent-qa/blob/main/LICENSE.md).
 
 ### React Tools
 

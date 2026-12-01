@@ -8,55 +8,10 @@
 
 # Prerequisites (runtimes, formatters, MCP server binaries) live in their own module.
 source "$(dirname "${BASH_SOURCE[0]}")/install-deps.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/install-launcher.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/install-openmausbot.sh"
 
 # ─── Shared helpers ────────────────────────────────────────────────
-
-# Use npm on native Windows to avoid the Bash-installed Bun lifecycle launcher.
-# Unix-like systems keep the existing Bun preference.
-# Outputs: package manager command or empty if none found
-_detect_package_manager() {
-	if [ "${IS_WINDOWS:-false}" = true ]; then
-		if command -v node &>/dev/null && command -v npm &>/dev/null; then
-			echo "npm"
-		fi
-	elif command -v bun &>/dev/null; then
-		echo "bun"
-	elif command -v npm &>/dev/null; then
-		echo "npm"
-	else
-		echo ""
-	fi
-}
-
-# Verify and get a working package manager with fallback
-# Outputs: package manager command or empty if none available
-_verify_package_manager() {
-	local tool_name="${1:-tool}"
-	local pkg_manager
-	pkg_manager=$(_detect_package_manager)
-
-	[ -z "$pkg_manager" ] && return 1
-	command -v "$pkg_manager" &>/dev/null && {
-		echo "$pkg_manager"
-		return 0
-	}
-
-	log_warning "$pkg_manager was detected but is not available in current shell PATH"
-
-	if [ "$pkg_manager" = "bun" ] && command -v npm &>/dev/null; then
-		log_info "Falling back to npm for $tool_name installation"
-		echo "npm"
-		return 0
-	fi
-
-	if [ "${IS_WINDOWS:-false}" != true ] && [ "$pkg_manager" = "npm" ] && command -v bun &>/dev/null; then
-		log_info "Falling back to bun for $tool_name installation"
-		echo "bun"
-		return 0
-	fi
-
-	return 1
-}
 
 # Resolve installer checksum URL for trusted installations
 # Usage: resolve_installer_checksum "installer_name"
@@ -194,48 +149,51 @@ install_npm_tool() {
 install_claude_code() {
 	log_info "Installing Claude Code..."
 
-	local pkg_manager
-	pkg_manager=$(_verify_package_manager "Claude Code")
-
-	if [ -z "$pkg_manager" ]; then
-		log_error "No package manager found. Install Bun (preferred) or Node.js/npm:"
-		log_info "  Bun:    curl -fsSL https://bun.sh/install | bash"
-		log_info "  Node:   https://nodejs.org/ (includes npm)"
-		return 1
-	fi
-
-	log_info "Using package manager: $pkg_manager"
-
-	if ! command -v claude &>/dev/null; then
-		if execute "$pkg_manager install -g @anthropic-ai/claude-code"; then
-			log_success "Claude Code installed"
+	local version="" repair=false
+	if command -v claude &>/dev/null; then
+		if version=$(claude --version 2>/dev/null) && [ -n "$version" ]; then
+			log_warning "Claude Code is already installed ($version)"
+			if [ "$YES_TO_ALL" = true ]; then
+				log_info "Auto-skipping reinstall (--yes flag)"
+				return 0
+			elif [ ! -t 0 ]; then
+				log_info "Skipping reinstall in non-interactive mode"
+				return 0
+			fi
+			prompt_yn "Do you want to reinstall" || return 0
 		else
-			log_error "Failed to install Claude Code"
-			return 1
+			log_warning "Claude Code is on PATH but cannot report its version; repairing installation"
+			repair=true
 		fi
-		return 0
 	fi
 
-	log_warning "Claude Code is already installed ($(claude --version))"
-
-	if [ "$YES_TO_ALL" = true ]; then
-		log_info "Auto-skipping reinstall (--yes flag)"
-		return 0
-	elif [ -t 0 ]; then
-		if ! prompt_yn "Do you want to reinstall"; then
-			return 0
-		fi
-	else
-		log_info "Skipping reinstall in non-interactive mode"
-		return 0
-	fi
-
-	if execute "$pkg_manager install -g @anthropic-ai/claude-code"; then
-		log_success "Claude Code reinstalled"
-	else
-		log_error "Failed to reinstall Claude Code"
+	local pkg_manager npm_options=""
+	if ! pkg_manager=$(_verify_package_manager "Claude Code"); then
+		log_error "Claude Code requires Bun or Node.js/npm; native Windows requires Node.js/npm"
 		return 1
 	fi
+	if [ "$pkg_manager" = npm ]; then
+		# Override only this invocation, not the user's global npm settings.
+		npm_options=" --include=optional --ignore-scripts=false"
+		[ "$repair" != true ] || npm_options+=" --force"
+		# Older npm returns "undefined" for this setting and needs no approval flag.
+		local allowed_scripts
+		if allowed_scripts=$(npm config get allow-scripts 2>/dev/null) && [ "$allowed_scripts" != undefined ]; then
+			npm_options+=" --allow-scripts=@anthropic-ai/claude-code"
+		fi
+	fi
+	if ! execute "$pkg_manager install -g @anthropic-ai/claude-code$npm_options"; then
+		log_error "Failed to install Claude Code; review the package manager error above and rerun setup"
+		return 1
+	fi
+	[ "$DRY_RUN" != true ] || return 0
+	if [ "$pkg_manager" = npm ]; then ensure_dir_on_path "$(_npm_global_bin)"; fi
+	hash -r 2>/dev/null || true
+	if ! version=$(claude --version) || [ -z "$version" ]; then
+		log_error "Claude Code installation completed but claude --version failed; check native dependencies and npm script policy"
+		return 1
+	fi
+	log_success "Claude Code installed ($version)"
 }
 
 install_fx() {
@@ -370,8 +328,9 @@ _opencode_v2_installed() {
 	}; then
 		return 0
 	fi
-	if command -v opencode >/dev/null 2>&1; then
-		case "$(opencode --version 2>/dev/null || true)" in
+	local version
+	if command -v opencode >/dev/null 2>&1 && version=$(opencode --version 2>/dev/null); then
+		case "$version" in
 		*v2.* | *V2.*) return 0 ;;
 		esac
 	fi
@@ -399,11 +358,14 @@ install_opencode2() {
 		if [ -n "$package_manager" ]; then
 			if ! case "$package_manager" in
 				bun) execute "bun install -g --trust @opencode/cli" ;;
-				npm) execute "npm install -g @opencode/cli" ;;
+				npm) execute "npm install -g @opencode/cli --include=optional --ignore-scripts=false" ;;
 				pnpm) execute "pnpm add -g --allow-build=@opencode/cli @opencode/cli" ;;
 				yarn) execute "yarn global add @opencode/cli" ;;
 				esac then
 				log_error "OpenCode 2 installation failed"
+				log_info "For ECONNRESET, check network/proxy access to the npm registry and retry after connectivity is restored."
+				log_info "Retry with npm: npm install -g @opencode/cli --include=optional --ignore-scripts=false"
+				log_info "Then verify opencode --version and rerun setup. Do not bypass postinstall with --ignore-scripts."
 				return 1
 			fi
 
@@ -422,13 +384,13 @@ install_opencode2() {
 				hash -r 2>/dev/null || true
 			fi
 		else
-			execute_installer "https://opencode.ai/v2/install" "" "OpenCode 2"
+			execute_installer "https://opencode.ai/v2/install" "" "OpenCode 2" || return 1
 		fi
 
 		if [ "$DRY_RUN" = true ]; then
 			log_info "[DRY RUN] Would install OpenCode 2 as opencode"
-		elif ! command -v opencode >/dev/null 2>&1 && ! command -v opencode2 >/dev/null 2>&1; then
-			log_error "OpenCode 2 installation completed but opencode is not on PATH"
+		elif ! _opencode_v2_installed; then
+			log_error "OpenCode 2 installation completed but no working v2 CLI was found; check opencode --version and native dependencies"
 			return 1
 		else
 			log_success "OpenCode 2 installed as opencode"
@@ -449,32 +411,68 @@ install_open_cursor() {
 
 install_amp() {
 	_run_amp_install() {
-		if command -v amp &>/dev/null; then
-			log_warning "Amp is already installed"
+		AMP_INSTALLED=false
+		local amp_home="${AMP_HOME:-$HOME/.amp}" selected version powershell amp_home_win=""
+		local status_file="${MY_AI_TOOLS_AMP_STATUS_FILE:-}"
+		if [ "${IS_WINDOWS:-false}" = true ]; then
+			amp_home=$(to_unix_path "${AMP_HOME:-${USERPROFILE:-$HOME}/.amp}") || return 1
+			amp_home_win=$(to_windows_path "$amp_home")
+			[ -z "$status_file" ] || status_file=$(to_unix_path "$status_file") || return 1
+		fi
+		if [ -n "$status_file" ]; then
+			printf 'selected\n%s\n' "${amp_home_win:-$amp_home}" | execute_quoted tee "$status_file" >/dev/null || return 1
+		fi
+		local bin_dir="$amp_home/bin"
+		selected=$(command -v amp 2>/dev/null || true)
+		warn_on_amp_command_conflict "$bin_dir" "$selected"
+
+		# Prefer the official location in this process, even when it was already on PATH.
+		if [ -x "$bin_dir/amp" ] || [ -x "$bin_dir/amp.exe" ]; then
+			ensure_dir_on_path "$bin_dir" prepend
+			hash -r
+		fi
+		if version=$("$bin_dir/amp" version 2>/dev/null || "$bin_dir/amp.exe" version 2>/dev/null) && [ -n "$version" ]; then
+			AMP_INSTALLED=true
+			log_success "Amp is available ($version)"
+			return 0
+		fi
+
+		if [ "${DRY_RUN:-false}" = true ]; then
+			if [ "${IS_WINDOWS:-false}" = true ]; then
+				log_info "[DRY RUN] Would execute official Amp installer: https://ampcode.com/install.ps1"
+			else
+				log_info "[DRY RUN] Would execute official Amp installer: https://ampcode.com/install.sh"
+			fi
+			return 0
+		fi
+
+		if [ "${IS_WINDOWS:-false}" = true ]; then
+			powershell=$(command -v powershell.exe || command -v pwsh.exe || command -v pwsh) || {
+				log_error "PowerShell is required for the official Amp Windows installer"
+				return 1
+			}
+			with_windows_amp_home "$amp_home_win" "$powershell" -NoProfile -Command \
+				'& { $ErrorActionPreference = "Stop"; Invoke-RestMethod https://ampcode.com/install.ps1 | Invoke-Expression }' || return 1
 		else
-			execute_installer "https://ampcode.com/install.sh" "" "Amp"
+			execute_installer "https://ampcode.com/install.sh" "" "Amp" || return 1
+		fi
+		ensure_dir_on_path "$bin_dir" prepend
+		hash -r
+		if ! version=$("$bin_dir/amp" version 2>/dev/null || "$bin_dir/amp.exe" version 2>/dev/null) || [ -z "$version" ]; then
+			log_error "Amp installation could not be verified with amp version at $bin_dir."
+			return 1
 		fi
 		AMP_INSTALLED=true
-		log_success "Amp installed"
+		log_success "Amp is available ($version)"
 	}
-	run_installer "Amp" "_run_amp_install" "command -v amp" ""
+	# The body must validate the command, not just its presence on PATH.
+	run_installer "Amp" "_run_amp_install" "false" ""
 }
 
 install_ccs() {
 	install_npm_tool "CCS" "ccs" "@kaitranntt/ccs" \
 		"npm install -g @kaitranntt/ccs" \
 		"ccs --version"
-}
-
-install_ai_switcher() {
-	_run_ai_switcher_install() {
-		if command -v ai &>/dev/null; then
-			log_info "Upgrading AI Launcher from existing installation..."
-		fi
-		execute_installer "https://raw.githubusercontent.com/jellydn/ai-launcher/main/install.sh" "" "AI Launcher"
-		log_success "AI Launcher installed/upgraded"
-	}
-	run_installer "AI Launcher" "_run_ai_switcher_install" "false" "ai --version"
 }
 
 install_codex() {
@@ -603,8 +601,12 @@ install_reasonix() {
 }
 
 install_pi() {
-	install_npm_tool "Pi" "pi" "@earendil-works/pi-coding-agent" \
-		"npm install -g @earendil-works/pi-coding-agent"
+	if ! install_npm_tool "Pi" "pi" "@earendil-works/pi-coding-agent" \
+		"npm install -g @earendil-works/pi-coding-agent"; then
+		log_info "For ECONNRESET, npm already retries eligible registry downloads; do not loop the whole install."
+		log_info "For EPERM cleanup warnings, inspect the exact path and active processes; see Windows recovery in README.md."
+		return 1
+	fi
 }
 install_omp() {
 	install_npm_tool "Oh My Pi" "omp" "@oh-my-pi/pi-coding-agent" \

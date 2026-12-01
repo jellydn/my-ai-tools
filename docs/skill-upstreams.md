@@ -1,11 +1,43 @@
 # Skill upstream maintenance
 
-Last checked: 2026-10-07. Repository base: `163951e` (PR #417).
+Last checked: 2026-10-30. Repository base: `920edf1` (origin/main).
 
 `skills/` is canonical. The Amp bundle in
 `configs/amp/plugins/my-ai-tools-skills/skills/` must contain identical files.
 The Claude marketplace points directly to canonical directories. `generate.sh`
 exports installed home configuration; it is not an upstream skill updater.
+
+## Focused ub-mode adaptation — 2026-11-04
+
+Reviewed Robert C. Martin's [unclebob/ub-mode](https://github.com/unclebob/ub-mode) at
+[`3da62bf`](https://github.com/unclebob/ub-mode/commit/3da62bf3fcfd2034de41f30d920d2739e566171f):
+the README, SKILL.md, and MIT LICENSE. This is a focused adaptation, not a refresh of the other sources below.
+The README credits portions of @poteto's rules (`poteto-mode` / `pstack`); no pstack files or companion tools
+were imported. No upstream code was executed.
+
+| Upstream guidance | Existing owner and decision |
+| --- | --- |
+| TDD; Test Behavior; Mutator | Extend `tdd` with plausible-wrong-implementation checks, an honest manual-verification fallback, and optional existing mutation tooling. Inspect meaningful survivors, not scores alone. |
+| Attack the Premise; Fix Root Causes | Extend `diagnosing-bugs` with a checkpoint after two fixes fail the same check: test their shared assumption and trace resource ownership before another variation. Do not blindly remove an assignment. |
+| Architecture; Crapper; Dryer | Extend `code-quality-review` with scoped input/domain, retry/interruption, and mutable-ownership checks. Use available metrics as evidence, not mandatory thresholds or tools. |
+| Laziness; Subtract Before You Add; verifiable units; Refactoring | Already covered by `code-quality-review`, `accountable-engineering`, and `tdd`. Keep the current small-change, behavior-preserving workflow rather than duplicate it. |
+| Keep a Log | `implementation-logger` already owns material deviations and rationale. Do not require a log of every action. |
+| Redesign; Build the Lever; domain glossary; pure business logic | Do not mandate redesign, tool creation, a new glossary, or pure-function extraction for every change. Follow existing boundaries and relevant domain terms; add structure only when the task needs it. |
+| Guard the Context Window; Worktree Cleanup; Commit and Push | Do not force delegation, delete unrelated work, or push to the main line automatically. Preserve task scope, ownership, and explicit approval rules. |
+
+No new skill, command, dependency, hook, MCP declaration, or default installation is added. The existing optional
+`ub-mode` recommendation remains an upstream choice, not a prerequisite for these local skills. Its blanket rules
+do not override repository instructions or approval boundaries.
+
+Each adapted SKILL.md keeps revision-pinned attribution to the upstream skill and commit. The full upstream MIT
+text is not repeated inline, so each skill file stays lean while credit remains in its attribution line. The Amp
+mirror contains the same text, so copied distributions still carry the upstream link.
+The root project license and prior source metadata remain unchanged.
+
+Validation: `bunx --yes bats tests/pr_amp_skills_plugin.bats tests/recommend_skills.bats` passed all 79 tests.
+All six canonical/mirrored SKILL.md files passed YAML, directory-name, description-length, line-limit, and local-link
+checks. All six attribution lines point to the pinned upstream revision. Full bundle equality and
+`git diff --check` passed. These are instruction-only changes; no JS/TS checks or runtime behavior tests were needed.
 
 ## Refresh policy
 
@@ -37,12 +69,12 @@ precedence, including the restored `babysit-pr` and first-party `visual-pr`.
 | `visual-pr` | [humanlayer/skills@ca7c808](https://github.com/humanlayer/skills/commit/ca7c8088db69e315a8b2deea43820270457f8f3c) | Preserve first-party marked-comment publisher; upstream replaces the PR body. Keep comment template and publisher tests. |
 | `babysit-pr` | [openai/codex@5e96aab](https://github.com/openai/codex/commit/5e96aabd68dc6194f5ad928cb7f5d0bc71b72df9), final pre-removal source | Current upstream path returns 404. Preserve the explicitly restored local watcher and its tests; do not remove it again. |
 
-The following 22 skills are local designs or adaptations of ideas/standards, not
+The following 23 skills are local designs or adaptations of ideas/standards, not
 maintained upstream file copies. Their current repository versions remain canonical:
 
 `accountable-engineering`, `adr`, `blindspot-pass`, `capability-experiments`,
 `code-quality-review`, `commit-atomic`, `context-discovery`, `doc-search`,
-`docs-update`, `draft-pull-request`, `git-context`, `handoffs`,
+`docs-update`, `draft-pull-request`, `fresh-context-review`, `git-context`, `handoffs`,
 `implementation-logger`, `llm-wiki`, `orchestrating-fusion`, `pickup`, `pr-review`,
 `qmd-knowledge`, `quiz-me`, `security-audit`, `slop`, `spec-interview`.
 
@@ -52,7 +84,7 @@ are local adapters for `code-reviewer`, `test-generator`, `documentation-writer`
 keep their tool-specific guidance. Do not replace the short adapter security skill
 with the larger canonical audit workflow.
 
-## Recommendations: 21 entries, 20 repositories checked
+## Recommendations: 22 entries, 21 repositories checked
 
 All checked repositories are reachable and unarchived; API trees were not truncated.
 Named skill selectors were checked against frontmatter, not only directory names.
@@ -82,6 +114,7 @@ every skill they may install. Preserve the local pstack-first order.
 | privatenumber/mac-ocr | [d9f25ba](https://github.com/privatenumber/mac-ocr/commit/d9f25baecc7258a3479f3a067e001838ca4e9c71) | `mac-ocr`; macOS-only runtime, optional piped network input. |
 | shadcn/improve | [cac56e1](https://github.com/shadcn/improve/commit/cac56e1ebd3c279aa9153616cfeac7b174ab90f9) | Explicit issue publication flag; sensitive public findings require confirmation. |
 | tt-a1i/archify | [73aaa06](https://github.com/tt-a1i/archify/commit/73aaa0696e8f72c232ea710e6fa94fd953f3e773) | `archify`; local rendering/browser checks, optional brand-URL capture. |
+| unclebob/ub-mode | [57a8bdd](https://github.com/unclebob/ub-mode/commit/57a8bdd28e45ed41900ace0bafa2ff76dd9ed70f) | `ub-mode`; prompt-only workflow skill; references companion quality-gate tools but imports no scripts, hooks, MCP declarations, or credentials. |
 | vercel-labs/agent-skills | [063bee9](https://github.com/vercel-labs/agent-skills/commit/063bee94c3f4df8453406c830b0a7df0f2860278) | Live collection. |
 
 ## Security review notes

@@ -158,11 +158,11 @@ setup() {
 }
 
 @test "validate_yaml fails on invalid yaml with spaces in path" {
-    if ! command -v python3 &>/dev/null && ! command -v yq &>/dev/null && ! command -v ruby &>/dev/null; then
+    if ! python3 -c 'import yaml' &>/dev/null && ! command -v yq &>/dev/null && ! command -v ruby &>/dev/null; then
         skip "no YAML validator available"
     fi
 
-    local yaml_file="/tmp/my ai tools invalid.yaml"
+    local yaml_file="$BATS_TEST_TMPDIR/my ai tools invalid.yaml"
     printf 'key: [1, 2\n' > "$yaml_file"
 
     run validate_yaml "$yaml_file"
@@ -195,12 +195,15 @@ EOF
 }
 
 @test "validate_config_with_schema fails when schema mismatches" {
+    if ! command -v jq &>/dev/null; then
+        skip "jq not installed"
+    fi
     if ! command -v python3 &>/dev/null || ! python3 -c "import jsonschema" &>/dev/null; then
         skip "python jsonschema not available"
     fi
 
-    local schema_file="/tmp/my-ai-tools-schema.json"
-    local data_file="/tmp/my-ai-tools-data.json"
+    local schema_file="$BATS_TEST_TMPDIR/schema.json"
+    local data_file="$BATS_TEST_TMPDIR/data.json"
 
     cat > "$schema_file" <<'EOF'
 {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["name"],"properties":{"name":{"type":"string"}}}
@@ -208,13 +211,20 @@ EOF
 
     local schema_url="file://$schema_file"
     cat > "$data_file" <<EOF
-{"$schema":"$schema_url","name": 123}
+{"\$schema":"$schema_url","name": 123}
 EOF
 
     run validate_config_with_schema "$data_file"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Schema validation failed"* ]]
 
-    rm -f "$schema_file" "$data_file"
+    cat > "$data_file" <<EOF
+{"\$schema":"$schema_url","name": "valid"}
+EOF
+
+    run validate_config_with_schema "$data_file"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Schema validation passed"* ]]
 }
 
 @test "run_parallel handles empty command list" {
