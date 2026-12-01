@@ -109,9 +109,9 @@ function retrieve(
 	let queryVec = [0.0, 0.0, 0.0];
 	const qLower = query.toLowerCase();
 
-	if (qLower.includes("postgres") || qLower.includes("pool")) queryVec = QUERY_VECTORS.postgres;
-	else if (qLower.includes("style") || qLower.includes("css")) queryVec = QUERY_VECTORS.style;
-	else if (qLower.includes("auth") || qLower.includes("crash")) queryVec = QUERY_VECTORS.auth;
+	if (qLower.includes("postgres") || qLower.includes("pool")) queryVec = QUERY_VECTORS.postgres ?? [0, 0, 0];
+	else if (qLower.includes("style") || qLower.includes("css")) queryVec = QUERY_VECTORS.style ?? [0, 0, 0];
+	else if (qLower.includes("auth") || qLower.includes("crash")) queryVec = QUERY_VECTORS.auth ?? [0, 0, 0];
 
 	// Metadata Pre-filtering (Day 11)
 	const filtered = allowedTypes ? chunks.filter((c) => allowedTypes.includes(c.type)) : chunks;
@@ -164,6 +164,9 @@ function generateAnswer(
 	}
 
 	const primary = retrieved[0];
+	if (!primary) {
+		return "This is not documented.";
+	}
 	const sourceTag = `[${primary.documentPath}#chunk-${primary.index}]`;
 
 	let baseAnswer = "";

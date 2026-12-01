@@ -30,6 +30,7 @@ export type PlanReflection = {
 	successfulSteps: number;
 	emptyResults: number;
 	failedSteps: number;
+	skippedSteps: number;
 	couldSimplify: boolean;
 	simplificationNote: string;
 };
@@ -127,7 +128,7 @@ function executePlan(plan: Plan): { results: ExecutionResult[]; finalAnswer?: st
 
 		if (step.tool === "search_code") {
 			const query = String(step.input?.query ?? "");
-			const matches = Object.keys(MOCK_FILES).filter((p) => MOCK_FILES[p].includes(query));
+			const matches = Object.keys(MOCK_FILES).filter((p) => MOCK_FILES[p]?.includes(query) ?? false);
 			if (matches.length === 0) {
 				results.push({
 					stepId: step.id,

@@ -119,7 +119,7 @@ function executeListFiles(rawInput: unknown) {
 		);
 		const result = {
 			path: input.path,
-			entries: matched.map((p) => ({ path: p, type: "file", size: REPOSITORY_FILES[p].length })),
+			entries: matched.map((p) => ({ path: p, type: "file", size: REPOSITORY_FILES[p]?.length ?? 0 })),
 			inspection,
 		};
 		logger.log({

@@ -149,9 +149,9 @@ function runAgentLoop(userRequest: string, maxSteps = 3) {
 
 		let result = "";
 		try {
-			if (name === "list_files") result = listFiles(budget, args.dir);
-			else if (name === "read_file") result = readFile(budget, args.path);
-			else if (name === "search_code") result = searchCode(budget, args.query);
+			if (name === "list_files") result = listFiles(budget, args.dir ?? ".");
+			else if (name === "read_file") result = readFile(budget, args.path ?? "");
+			else if (name === "search_code") result = searchCode(budget, args.query ?? "");
 		} catch (err: any) {
 			console.log(`   [SAFETY BOUND INTERCEPT] ${err.message}`);
 			console.log(`3. REFLECT: Budget exhausted! Agent loop forced to terminate safely.`);
