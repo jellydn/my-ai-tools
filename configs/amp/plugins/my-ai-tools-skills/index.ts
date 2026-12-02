@@ -11,6 +11,7 @@ const SKILLS = [
 	"capability-experiments",
 	"code-quality-review",
 	"code-review",
+	"codebase-wiki",
 	"codemap",
 	"commit-atomic",
 	"context-discovery",
