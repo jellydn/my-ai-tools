@@ -515,7 +515,7 @@ npx skills add jellydn/my-ai-tools --yes --global --agent claude-code
 # Or install interactively (select which skills to install)
 npx skills add jellydn/my-ai-tools --global --agent claude-code
 
-# Available skills: accountable-engineering, prd, ralph, qmd-knowledge, codemap, adr, babysit-pr, handoffs, pickup, pr-review, slop, tdd, code-quality-review, commit-atomic, draft-pull-request, diagnosing-bugs, docs-update, llm-wiki, plannotator-setup-goal, portless-local, security-audit, tmux, visual-pr, blindspot-pass, implementation-logger, quiz-me, spec-interview, capability-experiments, code-review, context-discovery, doc-search, git-context, orchestrating-fusion, fresh-context-review
+# Available skills: accountable-engineering, prd, ralph, qmd-knowledge, codemap, adr, babysit-pr, handoffs, pickup, pr-review, slop, tdd, code-quality-review, commit-atomic, draft-pull-request, diagnosing-bugs, docs-update, llm-wiki, plannotator-setup-goal, portless-local, security-audit, tmux, visual-pr, blindspot-pass, implementation-logger, quiz-me, spec-interview, capability-experiments, code-review, context-discovery, doc-search, git-context, orchestrating-fusion, fresh-context-review, codebase-wiki
 # Skills are installed to ~/.agents/skills/ with symlinks in ~/.claude/skills/
 ```
 
@@ -768,6 +768,7 @@ Located in [`configs/claude/agents/`](configs/claude/agents/):
 - `diagnosing-bugs` - Reproduce the failure with a red-capable loop before diagnosing it, then lock the fix with a regression test
 - `handoffs` - Create handoff plans for continuing work (provides `/handoffs` command)
 - `llm-wiki` - Build and maintain a persistent, compounding knowledge wiki from raw sources (Karpathy's LLM Wiki pattern)
+- `codebase-wiki` - Evidence-backed codebase wiki: features, requirements, implementation, and test verification, kept current from Git changes (companion to `llm-wiki`)
 - `pickup` - Resume work from previous handoff sessions (provides `/pickup` command)
 - `plannotator-setup-goal` - Turn an idea into a goal package with persistent interview/fact JSON, browser review, and a gated execution plan
 - `docs-update` - Automated documentation synchronization with code changes (Mintlify, Docusaurus, GitBook, Fumadocs, etc.)

@@ -88,6 +88,7 @@ Each name and description comes from the skill's `SKILL.md` frontmatter. **Manua
 | [`docs-update`](docs-update/SKILL.md) (manual) | Update docs when code changes — reviews commits and syncs user-facing documentation. |
 | [`qmd-knowledge`](qmd-knowledge/SKILL.md) | Manage project knowledge with qmd — captures learnings, decisions, and conventions. |
 | [`llm-wiki`](llm-wiki/SKILL.md) | Build a persistent compounding wiki from raw sources using the LLM Wiki pattern. |
+| [`codebase-wiki`](codebase-wiki/SKILL.md) | Maintain an evidence-backed wiki of a codebase's features, requirements, implementation, and test verification, kept current from Git changes. |
 
 ### Sessions and retrospectives
 

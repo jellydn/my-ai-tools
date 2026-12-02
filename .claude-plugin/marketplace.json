@@ -108,6 +108,18 @@
 			"homepage": "https://github.com/jellydn/my-ai-tools"
 		},
 		{
+			"name": "codebase-wiki",
+			"description": "Maintain an evidence-backed wiki of a codebase's features, requirements, implementation, and test verification, kept current from Git changes. Use when documenting features with code evidence, verifying requirements against code and tests, finding features a change affects, or detecting stale code documentation.",
+			"version": "1.0.0",
+			"author": {
+				"name": "Dung Huynh Duc",
+				"email": "dung@productsway.com"
+			},
+			"source": "./skills/codebase-wiki",
+			"category": "productivity",
+			"homepage": "https://github.com/jellydn/my-ai-tools"
+		},
+		{
 			"name": "pickup",
 			"description": "Resumes work from previous handoff sessions stored in .planning/handoffs/. Load and continue from where you left off in prior sessions.",
 			"version": "1.0.0",
