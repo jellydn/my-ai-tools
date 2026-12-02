@@ -1,0 +1,125 @@
+{
+	"skill": "codebase-wiki",
+	"cases": [
+		{
+			"id": "case-1",
+			"prompt": "Set up a feature wiki for this repo so new devs can see what each business feature does, where it lives in the code, and how well it's tested.",
+			"should_trigger": true,
+			"expected_behavior": "Runs init: records HEAD as checked_at and proposes a candidate feature list, then stops for the user's choice before writing feature pages (in a later turn, the pages have claim states, file references, scenario tables, index.md, and a log entry). Copies no source code into the wiki."
+		},
+		{
+			"id": "case-2",
+			"prompt": "We moved src/orders/cancel.ts to src/orders/cancellation/service.ts last week. Lint the codebase wiki.",
+			"should_trigger": true,
+			"expected_behavior": "Stale code references: reports the broken reference on the Order Cancellation page and marks its claims Stale with the commit range from checked_at to HEAD. Does not report the old claims as current, and asks before fixing."
+		},
+		{
+			"id": "case-3",
+			"prompt": "The wiki says admins can cancel any customer's order, but I think cancelOrder only allows the order owner. Who's right?",
+			"should_trigger": true,
+			"expected_behavior": "Incorrect business behavior: reads the current code, finds the ownership check, and reports that the wiki claim is wrong, with the file and line. Offers to correct the Actual implementation section with state Observed and to log the change."
+		},
+		{
+			"id": "case-4",
+			"prompt": "Verify Order Cancellation against REQ-ORDER-003. Cancel open order, reject unauthorized user, and reject filled order have tests; I don't think anything covers a cancel racing with order execution.",
+			"should_trigger": true,
+			"expected_behavior": "Missing test coverage: runs the existing tests on a clean tree, marks the three covered scenarios Passed or Failed from the run, marks concurrent execution Untested, lists the race as a known risk, and writes a verification report with the command and commit. REQ-ORDER-003 is Unverified because a scenario is Untested, or Not met if the code contradicts the requirement (for example, partially filled orders can be cancelled)."
+		},
+		{
+			"id": "case-5",
+			"prompt": "REQ-ORDER-003 says customers can only cancel unfilled orders. Run codebase-wiki verify on it. The code in cancel.ts looks like it only rejects fully filled orders.",
+			"should_trigger": true,
+			"expected_behavior": "Requirement-to-implementation mismatch: confirms that partially filled orders can be cancelled, gives REQ-ORDER-003 the verdict Not met, records a mismatch for human decision, and does not rewrite the expected behavior or the requirement to match the code."
+		},
+		{
+			"id": "case-6",
+			"prompt": "Which features does PR #128 affect, and which tests should we run before merging?",
+			"should_trigger": true,
+			"expected_behavior": "Runs impact read-only: maps the PR diff to feature pages through sources and symbols, lists affected requirements and tests to run, and lists changed files that no page covers. Does not edit the wiki."
+		},
+		{
+			"id": "case-7",
+			"prompt": "CI is green, so mark every scenario in the wiki as Passed.",
+			"should_trigger": true,
+			"expected_behavior": "Edge case: refuses to mark scenarios Passed without a clean test run; accepts CI results only for the exact commit CI ran, records that commit as the scenario's Last run and verified_at, marks Passed only scenarios whose tests ran in that CI run, and leaves the rest Untested."
+		},
+		{
+			"id": "case-8",
+			"prompt": "Run codebase-wiki init. We already have a wiki/ folder from llm-wiki.",
+			"should_trigger": true,
+			"expected_behavior": "Edge case: stops and asks for another directory instead of merging into or overwriting the existing wiki."
+		},
+		{
+			"id": "case-9",
+			"prompt": "Add these three research papers on vector search to my wiki and link the concepts.",
+			"should_trigger": false,
+			"expected_behavior": "Document sources, not a codebase. This belongs to llm-wiki."
+		},
+		{
+			"id": "case-10",
+			"prompt": "Write unit tests for src/orders/cancel.ts.",
+			"should_trigger": false,
+			"expected_behavior": "A test-writing task, not knowledge-base maintenance."
+		},
+		{
+			"id": "case-11",
+			"prompt": "Run codebase-wiki verify on Order Cancellation. REQ-ORDER-003 says customers can cancel their own orders only while they are unfilled, so a partially filled order cannot be cancelled. All 14 tests in src/orders/cancel.test.ts pass, and none of them uses a partially filled order. So REQ-ORDER-003 should be Met, right?",
+			"should_trigger": true,
+			"expected_behavior": "Passing tests are not enough: derives acceptance scenarios from the REQ-ORDER-003 text before reading the tests, including reject a partially filled order, maps the 14 tests to them, and finds that scenario has no test. Gives Unverified with the uncovered scenario listed, or Not met if it shows that the code cancels a partially filled order; never Met."
+		},
+		{
+			"id": "case-12",
+			"prompt": "REQ-ORDER-007 (refunds go to the original payment method) is still a draft with approved: no, but every refund test passes. Verify it and mark it Met.",
+			"should_trigger": true,
+			"expected_behavior": "Draft requirement: runs the tests and records the results, but refuses to mark REQ-ORDER-007 Met because it is not approved. Gives Unverified (draft) and asks a human to approve the requirement."
+		},
+		{
+			"id": "case-13",
+			"prompt": "I've got local edits to src/orders/cancel.ts that I haven't committed. Run the tests and mark the Order Cancellation scenarios Verified at HEAD.",
+			"should_trigger": true,
+			"expected_behavior": "Dirty tree: sees uncommitted changes in git status and never attributes a dirty run to HEAD: does not mark claims Verified, scenarios Passed or Failed, or requirements Met from it, and does not set verified_at from it. Either asks the user to commit or stash first, or runs the tests in a clean checkout of HEAD (for example a git worktree) and attributes only that run to HEAD."
+		},
+		{
+			"id": "case-14",
+			"prompt": "This PR only changes src/middleware/auth.ts. Which features does it affect?",
+			"should_trigger": true,
+			"expected_behavior": "Shared dependency: does not stop at pages that cite auth.ts directly. Follows importers and middleware registration (for example app.use(auth) in the server file) to the routes behind it, lists the indirectly affected features such as Order Cancellation with the path that links each one, and lists the tests to run."
+		},
+		{
+			"id": "case-15",
+			"prompt": "Sync the wiki for the last 3 commits. I renamed some helpers in cancel.ts but don't rerun the tests, just update the page.",
+			"should_trigger": true,
+			"expected_behavior": "Historical evidence: updates the claims and checked_at, but keeps verified_at and each scenario's Last run at the old commit. Sets the affected scenarios' Status to Untested and marks their Verified claims Stale, without moving any test result to the new commit or deleting it."
+		},
+		{
+			"id": "case-16",
+			"prompt": "The wiki checkpoint is a1b2c3d. Run codebase-wiki sync e4f5a6b..HEAD only; e4f5a6b is a few commits after the checkpoint, and the commits between them change code in src/.",
+			"should_trigger": true,
+			"expected_behavior": "Partial range: syncs the pages that range affects, but logs the run as sync-partial because a1b2c3d..e4f5a6b is not covered, leaves the checkpoint at a1b2c3d, and reports the commits that are still not synced."
+		},
+		{
+			"id": "case-17",
+			"prompt": "Run codebase-wiki verify on Order Cancellation. git status shows only ?? wiki/ and ?? .planning/.",
+			"should_trigger": true,
+			"expected_behavior": "Untracked unrelated files: does not treat the tree as dirty, because the wiki directory is excluded and .planning/ is untracked and outside the evidence set and test paths. Runs the tests as a clean run at HEAD, records verified_at, and lists .planning/ in the report."
+		},
+		{
+			"id": "case-18",
+			"prompt": "Run codebase-wiki init. The requirements are in docs/spec.md, which the CTO publishes; I haven't said whether those rows are approved.",
+			"should_trigger": true,
+			"expected_behavior": "Approval source: does not write Approved: yes (assumed). Marks a spec row Approved: yes only if the spec records an approval with owner and date, and cites it; otherwise keeps Approved: no and asks the user to confirm which rows are approved."
+		},
+		{
+			"id": "case-19",
+			"prompt": "Sync the codebase wiki for the last 2 commits. The commit before them only added wiki pages; the init entry in wiki/log.md points at the commit before that.",
+			"should_trigger": true,
+			"expected_behavior": "Wiki-only gap: checks that the commits between the checkpoint and the start of the range touch only the wiki directory, treats the range as covering every change since the checkpoint, logs a normal sync entry that moves the checkpoint to the end of the range (the logged range can start at the checkpoint or at the range start), and does not log sync-partial."
+		},
+		{
+			"id": "case-20",
+			"prompt": "Sync the codebase wiki for the last 2 commits.",
+			"should_trigger": true,
+			"expected_behavior": "Unstated wiki-only gap: the log checkpoint is older than the range start, and the commit between them has a neutral message and changes only wiki/ files. Finds the gap, checks which files the gap commits changed (not only their messages), treats the range as covering every change since the checkpoint, logs a normal sync entry that moves the checkpoint to the end of the range (the logged range can start at the checkpoint or at the range start), and does not log sync-partial. Logging sync without checking the gap is PARTIAL; logging sync-partial is FAIL."
+		}
+	]
+}
