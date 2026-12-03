@@ -185,8 +185,8 @@ Rate by real impact and exploitability. When the user or a compliance process us
 | --- | --- | --- |
 | 🔴 Critical | Immediate, exploitable risk | SQL injection, RCE, exposed secrets, broken auth |
 | 🟠 High | Significant concern, likely exploitable | auth bypass, IDOR, missing authz on sensitive data |
-| 🟡 Medium | Potential vulnerability | missing validation, weak crypto, error output that leaks secrets or internal data, account enumeration or stack traces that are easy to trigger without auth (`AV:N/AC:L/PR:N/C:L` scores 5.3) |
-| 🟢 Low | Defense-in-depth improvement | the same leaks when exploitation is harder (`AC:H` or `PR:L`, about 3.1–3.7) or they show only paths and library names, missing security header, better logging |
+| 🟡 Medium | Potential vulnerability | missing validation, weak crypto, error output that leaks secrets or internal data, account enumeration or stack traces that are easy to trigger without auth (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N` scores 5.3; with `PR:L` it scores 4.3) |
+| 🟢 Low | Defense-in-depth improvement | the same leaks when exploitation is harder (`AC:H`: 3.7 with `PR:N`, 3.1 with `PR:L`) or they show only paths and library names, missing security header, better logging |
 | ℹ️ Info | Awareness note | version end-of-life, future hardening |
 
 #### Output format
