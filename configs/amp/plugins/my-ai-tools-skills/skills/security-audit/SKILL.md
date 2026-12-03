@@ -84,8 +84,8 @@ Walk every changed or in-scope file against this checklist. Each item maps to an
 - [ ] Passwords hashed with bcrypt/argon2/scrypt — never MD5/SHA1/plain text
 - [ ] MFA available
 - [ ] No account enumeration: login, signup, password reset, MFA, and resend-code flows return the same HTTP status, body, and similar timing for known and unknown accounts (e.g. "If the address is registered, we sent a code")
-- [ ] Managed identity providers (Cognito, Firebase Auth, Auth0, Supabase, Clerk) are configured against enumeration — e.g. Cognito app client `PreventUserExistenceErrors: ENABLED`, Firebase email enumeration protection on. Check the IaC or console settings, because the client SDK calls the provider directly and the app diff does not show these responses
-- [ ] The UI maps provider errors to generic messages; raw provider exceptions (e.g. `UserNotFoundException`) never reach the user
+- [ ] Managed identity providers (hosted auth services) have their user-existence or enumeration-protection setting turned on. Check the IaC or console settings, because the client SDK calls the provider directly and the app diff does not show these responses. These settings often do not cover signup, where many providers still report that an account exists, so check signup separately (e.g. send a verification email in both cases, or accept rate-limited enumeration as a documented risk)
+- [ ] The UI maps provider errors to generic messages; raw provider exception names or messages (e.g. "user not found") never reach the user
 - [ ] Session IDs are high-entropy, rotated on login, invalidated on logout
 - [ ] JWTs (if used) verified for signature, expiry, audience; secrets strong and rotated — see `reference/owasp-cheat-sheets.md`
 - [ ] Brute-force protection (rate limiting, lockout) on auth endpoints
@@ -161,10 +161,10 @@ Completion criteria:
 
 ### 5. Probe a running instance (optional)
 
-Some issues appear only in runtime responses or managed-service configuration, not in the diff. When the user names a running instance that they own and permits testing, send a small set of read-only probes. Never probe production or third-party systems without explicit permission, and never send load, fuzzing, or destructive requests.
+Some issues appear only in runtime responses or managed-service configuration, not in the diff. When the user names a running instance that they own and permits testing, send a small set of probes, limited to the flows the user names. Never probe production or third-party systems without explicit permission, and never send load, fuzzing, or destructive requests. Some probes change state: signup creates an account, and password reset issues a token and sends email. Name these side effects before you run them, use test addresses the user controls, and skip any flow the user did not permit.
 
 - **Error handling**: for each API route in scope, send an unsupported method, an empty body, malformed JSON, and a wrong `Content-Type`. Expect a generic error body with no stack trace, file paths, function names, or library versions.
-- **Account enumeration**: run login, signup, and password reset once with a known test account and once with an address that does not exist. Compare HTTP status, body, UI message, and approximate timing; they must match.
+- **Account enumeration**: for each permitted flow (login, signup, password reset), run it once with a known test account and once with an address that does not exist. Compare HTTP status, body, UI message, and approximate timing; they must match.
 
 ```bash
 curl -s -i -X POST "$TARGET/api" -H 'Content-Type: application/json' --data '{'   # malformed JSON
@@ -172,7 +172,7 @@ curl -s -i -X PATCH "$TARGET/api"                                               
 ```
 
 Completion criteria:
-- Probes ran only against the permitted instance, or this step is marked skipped.
+- Probes ran only against the permitted instance and flows, with side effects stated, or this step is marked skipped.
 - Each response that leaks internals or differs between known and unknown accounts is recorded as a finding.
 
 ### 6. Rank findings and report
@@ -185,8 +185,8 @@ Rate by real impact and exploitability. When the user or a compliance process us
 | --- | --- | --- |
 | 🔴 Critical | Immediate, exploitable risk | SQL injection, RCE, exposed secrets, broken auth |
 | 🟠 High | Significant concern, likely exploitable | auth bypass, IDOR, missing authz on sensitive data |
-| 🟡 Medium | Potential vulnerability | missing validation, weak crypto, error output that leaks secrets or internal data |
-| 🟢 Low | Defense-in-depth improvement | stack traces that show only paths and libraries, account enumeration, missing security header, better logging |
+| 🟡 Medium | Potential vulnerability | missing validation, weak crypto, error output that leaks secrets or internal data, account enumeration or stack traces that are easy to trigger without auth (`AV:N/AC:L/PR:N/C:L` scores 5.3) |
+| 🟢 Low | Defense-in-depth improvement | the same leaks when exploitation is harder (`AC:H` or `PR:L`, about 3.1–3.7) or they show only paths and library names, missing security header, better logging |
 | ℹ️ Info | Awareness note | version end-of-life, future hardening |
 
 #### Output format
@@ -226,5 +226,5 @@ Completion criteria:
 - **Map to standards**: cite the OWASP Top 10 category and, where relevant, the ASVS requirement ID and Cheat Sheet. This makes findings auditable and educational.
 - **Verify, don't assume**: read the actual code before flagging. A pattern that looks vulnerable may be mitigated elsewhere — confirm the mitigation is missing before reporting.
 - **Prioritize by exploitability**: a Critical finding that requires no auth and is internet-reachable outranks a theoretical issue behind admin auth.
-- **Stay read-only**: never modify code during an audit. Use inspection-only commands (`git diff`, `npm audit`, `cat`, `grep`, and the permitted probes in step 5). If your environment provides an `execute()` wrapper, prefer it for read-only command execution.
+- **Stay read-only**: never modify code during an audit. Use inspection-only commands (`git diff`, `npm audit`, `cat`, `grep`, and the permitted probes in step 5, which can change state). If your environment provides an `execute()` wrapper, prefer it for read-only command execution.
 - **Note the version**: when citing OWASP Top 10, state whether you are using the 2021 or 2025 edition — they differ (see `reference/owasp-top-10.md`).

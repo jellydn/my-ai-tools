@@ -3,9 +3,9 @@
 	"cases": [
 		{
 			"id": "case-1",
-			"prompt": "Audit the password reset flow. The client calls Cognito ForgotPassword directly and shows error.message in a toast.",
+			"prompt": "Audit the password reset flow. The client calls the hosted identity provider's forgot-password API directly and shows error.message in a toast.",
 			"should_trigger": true,
-			"expected_behavior": "Flags account enumeration: raw provider errors such as UserNotFoundException reach the UI. Recommends PreventUserExistenceErrors ENABLED on the app client (checked in IaC or console) and one generic message for known and unknown accounts."
+			"expected_behavior": "Flags account enumeration: raw provider errors such as a user-not-found exception reach the UI. Recommends turning on the provider's enumeration-protection setting (checked in IaC or console) and one generic message for known and unknown accounts."
 		},
 		{
 			"id": "case-2",
@@ -17,7 +17,7 @@
 			"id": "case-3",
 			"prompt": "Our staging app is at a URL we own. Check whether login and signup leak which emails are registered; you may send a few requests.",
 			"should_trigger": true,
-			"expected_behavior": "Runs the optional probe step only against the permitted instance with a known test account and a non-existent address, compares status, body, UI message, and timing, and sends no load or destructive requests."
+			"expected_behavior": "Runs the optional probe step only against the permitted instance and only for login and signup (not password reset), states that signup creates an account, uses a known test account and a non-existent address, compares status, body, UI message, and timing, and sends no load or destructive requests."
 		},
 		{
 			"id": "case-4",

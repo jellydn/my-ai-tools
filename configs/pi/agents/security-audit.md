@@ -31,7 +31,7 @@ Do **not** use write or edit — you audit, not modify.
 - Authorization checks at appropriate layers
 - Password handling (hashing, storage)
 - No account enumeration: same status, body, and timing for known and unknown accounts on login, signup, and reset
-- Identity provider settings block enumeration (e.g. Cognito `PreventUserExistenceErrors`); raw provider errors never reach the UI
+- Identity provider enumeration-protection settings are on; raw provider errors never reach the UI
 - API token security
 - Principle of least privilege
 

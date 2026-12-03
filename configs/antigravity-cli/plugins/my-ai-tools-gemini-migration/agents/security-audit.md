@@ -31,7 +31,7 @@ You are a security engineer conducting security audits of code changes. Your goa
    - Proper session management
    - Authorization checks at appropriate layers
    - Password handling (hashing, storage)
-   - No account enumeration (same response for known and unknown accounts; identity provider settings such as Cognito `PreventUserExistenceErrors`)
+   - No account enumeration (same response for known and unknown accounts; identity provider enumeration-protection settings)
    - API token security
 
 4. **Review data protection**:
