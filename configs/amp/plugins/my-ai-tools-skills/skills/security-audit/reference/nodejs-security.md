@@ -32,8 +32,8 @@ Framework-specific security guidance for Node.js applications (Express, NestJS, 
 - Set `NODE_ENV=production` and turn debug output off in every internet-reachable environment, including staging, UAT, and preview deploys.
 
 ### Next.js and serverless route handlers
-- Use the handler signature the router passes. Pages Router API routes get `(req, res)` (Node objects). App Router route handlers get a Web `Request` and must return a `Response` / `NextResponse` — there is no `res`. Express-style code such as `res.setHeader()` in an App Router handler throws on every request.
-- Wrap each handler (or use a shared wrapper) so unexpected errors return a generic JSON 500 and the details go to server logs only.
+- Use the handler signature the router passes. Pages Router API routes get `(req, res)` (Node objects). App Router route handlers get a Web `Request` and must return a `Response` / `NextResponse` — there is no `res`. Express-style code such as `res.setHeader()` in an App Router handler throws whenever that call runs (on every request if it is on the main path).
+- Wrap each handler (or use a shared wrapper) so unexpected errors return a generic JSON 500 and the details go to server logs only, with tokens, `Authorization` headers, and other secrets redacted.
 - Export only the HTTP methods the route supports, and make sure the fallback for other methods returns 405 without internal details.
 - Serverless functions (Vercel, Netlify, AWS Lambda) have no global Express-style error middleware; each function needs its own catch.
 

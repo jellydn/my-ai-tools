@@ -22,7 +22,7 @@ Do **not** use Write or Edit — you audit, not modify.
 
 Input validation, auth/authz, data protection, common vulnerabilities (SQLi, XSS, CSRF), dependencies, code practices (no hardcoded secrets, secure crypto).
 
-Also check: no account enumeration (same status, body, and timing for known and unknown accounts on login, signup, and reset; identity provider enumeration-protection settings), and generic error bodies with no stack traces in any internet-reachable environment, including staging and UAT.
+Also check: no account enumeration (same status, body, and timing for known and unknown accounts on login, signup, reset, MFA, and resend-code; identity provider enumeration-protection settings), and generic error bodies with no stack traces in any internet-reachable environment, including staging and UAT.
 
 ## Severity
 

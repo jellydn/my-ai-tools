@@ -121,7 +121,7 @@ Walk every changed or in-scope file against this checklist. Each item maps to an
 - [ ] Errors fail closed (deny) not open (allow) on unexpected conditions
 - [ ] Generic error messages to users; details server-side only
 - [ ] Every API route has a top-level catch (or framework error boundary) that returns a generic body, including for unsupported HTTP methods, empty bodies, malformed JSON, and wrong content types
-- [ ] Route handlers use the signature their framework passes (e.g. Next.js App Router handlers get a Web `Request` and return a `Response`; there is no `res.setHeader`) — a mismatch throws on every request and often surfaces as a stack trace
+- [ ] Route handlers use the signature their framework passes (e.g. Next.js App Router handlers get a Web `Request` and return a `Response`; there is no `res.setHeader`) — the incompatible call throws whenever it runs, and the error can surface as a stack trace if nothing catches it
 - [ ] NULL/missing-parameter paths handled, not crashing or leaking info
 
 Completion criteria:
@@ -163,8 +163,8 @@ Completion criteria:
 
 Some issues appear only in runtime responses or managed-service configuration, not in the diff. When the user names a running instance that they own and permits testing, send a small set of probes, limited to the flows the user names. Never probe production or third-party systems without explicit permission, and never send load, fuzzing, or destructive requests. Some probes change state: signup creates an account, and password reset issues a token and sends email. Name these side effects before you run them, use test addresses the user controls, and skip any flow the user did not permit.
 
-- **Error handling**: for each API route in scope, send an unsupported method, an empty body, malformed JSON, and a wrong `Content-Type`. Expect a generic error body with no stack trace, file paths, function names, or library versions.
-- **Account enumeration**: for each permitted flow (login, signup, password reset), run it once with a known test account and once with an address that does not exist. Compare HTTP status, body, UI message, and approximate timing; they must match.
+- **Error handling**: for each API route in scope, first check what the route does with a request. Skip routes where an empty or malformed request could still start a job, send a message, or write data, or where the effect is unclear. For the rest, send an unsupported method, an empty body, malformed JSON, and a wrong `Content-Type`. Expect a generic error body with no stack trace, file paths, function names, or library versions.
+- **Account enumeration**: for each permitted flow (login, signup, password reset), compare equivalent requests for a known test account and for an address that does not exist — for login, use a wrong password in both cases. Compare HTTP status, body, and UI message, ignoring fields that differ on every request (request IDs, timestamps); any account-dependent difference is a finding. For timing, send a small permitted number of repeated requests per account and report a difference only when it is consistent; otherwise report timing as inconclusive.
 
 ```bash
 curl -s -i -X POST "$TARGET/api" -H 'Content-Type: application/json' --data '{'   # malformed JSON
