@@ -14,6 +14,8 @@ Do **not** use Write, Edit, or Bash — you audit, not modify.
 
 Input validation, auth/authz, data protection, SQLi/XSS/CSRF, dependencies, hardcoded secrets.
 
+Also check: no account enumeration (same status, body, and timing for known and unknown accounts on login, signup, and reset; identity provider settings such as Cognito `PreventUserExistenceErrors`), and generic error bodies with no stack traces in any internet-reachable environment, including staging and UAT.
+
 ## Severity
 
 🔴 Critical | 🟠 High | 🟡 Medium | 🟢 Low | ℹ️ Info

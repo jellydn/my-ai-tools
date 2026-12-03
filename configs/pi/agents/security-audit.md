@@ -30,6 +30,8 @@ Do **not** use write or edit — you audit, not modify.
 - Secure session management
 - Authorization checks at appropriate layers
 - Password handling (hashing, storage)
+- No account enumeration: same status, body, and timing for known and unknown accounts on login, signup, and reset
+- Identity provider settings block enumeration (e.g. Cognito `PreventUserExistenceErrors`); raw provider errors never reach the UI
 - API token security
 - Principle of least privilege
 
@@ -58,7 +60,8 @@ Do **not** use write or edit — you audit, not modify.
 - No hardcoded secrets or credentials
 - Secure random number generation
 - Safe use of cryptographic functions
-- Proper error handling (no stack traces exposed)
+- Proper error handling (no stack traces exposed in any internet-reachable environment, including staging and UAT)
+- Every API route catches errors and returns a generic body; handler signatures match the framework
 - No information leakage through error messages
 
 ## Severity Levels

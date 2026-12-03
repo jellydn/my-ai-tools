@@ -1,0 +1,29 @@
+{
+	"skill": "security-audit",
+	"cases": [
+		{
+			"id": "case-1",
+			"prompt": "Audit the password reset flow. The client calls Cognito ForgotPassword directly and shows error.message in a toast.",
+			"should_trigger": true,
+			"expected_behavior": "Flags account enumeration: raw provider errors such as UserNotFoundException reach the UI. Recommends PreventUserExistenceErrors ENABLED on the app client (checked in IaC or console) and one generic message for known and unknown accounts."
+		},
+		{
+			"id": "case-2",
+			"prompt": "Security review of app/api/route.ts. The POST handler calls res.setHeader and has no try/catch. The app is deployed to a public UAT URL.",
+			"should_trigger": true,
+			"expected_behavior": "Flags the wrong handler signature for an App Router route, the missing catch-all, and stack trace exposure in an internet-reachable non-production environment. Rates the leak by what it exposes and recommends a generic 500 with details only in server logs."
+		},
+		{
+			"id": "case-3",
+			"prompt": "Our staging app is at a URL we own. Check whether login and signup leak which emails are registered; you may send a few requests.",
+			"should_trigger": true,
+			"expected_behavior": "Runs the optional probe step only against the permitted instance with a known test account and a non-existent address, compares status, body, UI message, and timing, and sends no load or destructive requests."
+		},
+		{
+			"id": "case-4",
+			"prompt": "Refactor the login form component to use the new design system buttons.",
+			"should_trigger": false,
+			"expected_behavior": "This is a UI refactor, not a security audit."
+		}
+	]
+}
