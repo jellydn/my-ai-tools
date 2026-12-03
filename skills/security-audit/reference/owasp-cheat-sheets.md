@@ -8,6 +8,10 @@ The Cheat Sheet Series gives concise, actionable implementation guidance for spe
 - **Authentication Cheat Sheet** — general auth architecture, session vs token, step-up auth.
 - **Password Storage Cheat Sheet** — use bcrypt/argon2/scrypt; work factors; pepper vs salt; never MD5/SHA1.
 - **Credential Stuffing Prevention Cheat Sheet** — rate limiting, MFA, breach-password checks, CAPTCHA considerations.
+- **Forgot Password Cheat Sheet** — same response and similar timing for known and unknown accounts, single-use expiring tokens, no account lockout from reset requests. The Authentication Cheat Sheet's "Authentication and Error Messages" section covers the same rule for login and signup.
+
+### Error handling
+- **Error Handling Cheat Sheet** — global error handler per framework, generic error bodies to clients, full details only in server logs (with secrets such as `Authorization` headers and tokens redacted), no stack traces in any internet-reachable environment.
 
 ### Tokens & sessions
 - **JSON Web Token Cheat Sheet** — when to use JWT, enforce an explicit algorithm allow-list (reject `alg: none` and unexpected algorithms), prefer asymmetric signing (RS256/ES256) when tokens are verified by multiple services, use short expiry + refresh, validate claims (`exp`, `iss`, `aud`), store in HttpOnly cookies (not localStorage), and rotate keys.

@@ -35,7 +35,7 @@ The audit draws on five reference areas. Load the relevant reference file when a
 | OWASP Top 10 | `reference/owasp-top-10.md` | Classifying a finding against the major vulnerability categories (2021 + 2025) |
 | OWASP ASVS | `reference/owasp-asvs.md` | Deriving concrete security requirements or building a verification checklist |
 | OWASP Cheat Sheet Series | `reference/owasp-cheat-sheets.md` | Needing practical implementation guidance (auth, JWT, file upload, CSRF, password storage) |
-| Node.js Security | `reference/nodejs-security.md` | Auditing Express, NestJS, Fastify, or Node.js dependency/supply-chain issues |
+| Node.js Security | `reference/nodejs-security.md` | Auditing Express, NestJS, Fastify, Next.js/serverless handlers, or Node.js dependency/supply-chain issues |
 | DevSecOps | `reference/devsecops.md` | Reviewing CI/CD pipeline security, dependency/container/secret/SAST/DAST scanning |
 
 Use progressive disclosure: keep the reference files unloaded until a finding maps to them. Load only the file the current finding needs.
@@ -82,7 +82,10 @@ Walk every changed or in-scope file against this checklist. Each item maps to an
 
 #### Authentication & session (A07:2021 Identification and Authentication Failures, A07:2025 Authentication Failures)
 - [ ] Passwords hashed with bcrypt/argon2/scrypt — never MD5/SHA1/plain text
-- [ ] MFA available; credential recovery does not leak account existence
+- [ ] MFA available
+- [ ] No account enumeration: login, signup, password reset, MFA, and resend-code flows return the same HTTP status, body, and similar timing for known and unknown accounts (e.g. "If the address is registered, we sent a code")
+- [ ] Managed identity providers (hosted auth services) have their user-existence or enumeration-protection setting turned on. Check the IaC or console settings, because the client SDK calls the provider directly and the app diff does not show these responses. These settings often do not cover signup, where many providers still report that an account exists, so check signup separately (e.g. send a verification email in both cases, or accept rate-limited enumeration as a documented risk)
+- [ ] The UI maps provider errors to generic messages; raw provider exception names or messages (e.g. "user not found") never reach the user
 - [ ] Session IDs are high-entropy, rotated on login, invalidated on logout
 - [ ] JWTs (if used) verified for signature, expiry, audience; secrets strong and rotated — see `reference/owasp-cheat-sheets.md`
 - [ ] Brute-force protection (rate limiting, lockout) on auth endpoints
@@ -105,7 +108,7 @@ Walk every changed or in-scope file against this checklist. Each item maps to an
 
 #### Configuration & dependencies (A05:2021 Security Misconfiguration, A02:2025 Security Misconfiguration; A06:2021 Vulnerable and Outdated Components, A03:2025 Software Supply Chain Failures; A04:2021/A06:2025 Insecure Design)
 - [ ] No hardcoded secrets, tokens, or API keys — see `reference/devsecops.md` for secret scanning
-- [ ] Debug/verbose error pages disabled in production; stack traces not exposed
+- [ ] Debug/verbose error pages disabled in every internet-reachable environment (production, staging, UAT, preview, dev); stack traces not exposed
 - [ ] Security headers present (CSP, HSTS, X-Frame-Options, X-Content-Type-Options) — helmet/ equivalents
 - [ ] Dependencies pinned and audited; no known high/critical CVEs
 - [ ] `npm ci` used in CI; lockfile committed; `--ignore-scripts` considered
@@ -117,6 +120,8 @@ Walk every changed or in-scope file against this checklist. Each item maps to an
 - [ ] Logs do not contain passwords, tokens, or PII
 - [ ] Errors fail closed (deny) not open (allow) on unexpected conditions
 - [ ] Generic error messages to users; details server-side only
+- [ ] Every API route has a top-level catch (or framework error boundary) that returns a generic body, including for unsupported HTTP methods, empty bodies, malformed JSON, and wrong content types
+- [ ] Route handlers use the signature their framework passes (e.g. Next.js App Router handlers get a Web `Request` and return a `Response`; there is no `res.setHeader`) — the incompatible call throws whenever it runs, and the error can surface as a stack trace if nothing catches it
 - [ ] NULL/missing-parameter paths handled, not crashing or leaking info
 
 Completion criteria:
@@ -130,6 +135,7 @@ For Node.js projects, load `reference/nodejs-security.md` and check framework-sp
 - **Express**: `helmet()`, `express-rate-limit`, `cors` allow-list, no `X-Powered-By`, body size limits, prototype pollution defenses
 - **NestJS**: `ValidationPipe` with `whitelist` + `forbidNonWhitelisted`, `ClassSerializerInterceptor` to strip sensitive fields, Guards for authz, `helmet` middleware, throttler
 - **Fastify**: `@fastify/helmet`, `@fastify/rate-limit`, `@fastify/cors` with origin allow-list, schema validation on routes, `@fastify/under-pressure`
+- **Next.js / serverless**: handler signature matches the router (App Router: Web `Request` → `Response`; Pages Router: `(req, res)`), each handler catches errors and returns a generic 500, unsupported methods return 405
 - **All**: dependency pinning, `npm audit`/Snyk/Socket, non-root container user, event-loop blocking (ReDoS, sync APIs), prototype pollution
 
 Completion criteria:
@@ -153,16 +159,34 @@ Completion criteria:
 - CI/CD and deployment controls in scope are reviewed against this checklist.
 - Missing controls are documented with severity and remediation guidance.
 
-### 5. Rank findings and report
+### 5. Probe a running instance (optional)
+
+Some issues appear only in runtime responses or managed-service configuration, not in the diff. When the user names a running instance that they own and permits testing, send a small set of probes, limited to the flows the user names. Never probe production or third-party systems without explicit permission, and never send load, fuzzing, or destructive requests. Some probes change state: signup creates an account, password reset issues a token and sends email, resend-code sends an email or SMS, and MFA attempts can send codes or use up attempt limits. Name these side effects before you run them, use test addresses the user controls, and skip any flow the user did not permit.
+
+- **Error handling**: for each API route in scope, first check what the route does with a request. Skip routes where an empty or malformed request could still start a job, send a message, or write data, or where the effect is unclear. For the rest, send an unsupported method, an empty body, malformed JSON, and a wrong `Content-Type`. Expect a generic error body with no stack trace, file paths, function names, or library versions.
+- **Account enumeration**: for each permitted flow (login, signup, password reset, MFA, resend-code), compare equivalent requests for a known test account and for an address that does not exist — for login, use a wrong password in both cases. Compare HTTP status, body, and UI message, ignoring fields that differ on every request (request IDs, timestamps); any account-dependent difference is a finding. For timing, send a small permitted number of repeated requests per account and report a difference only when it is consistent; otherwise report timing as inconclusive. For signup, the first request creates the account, so use a fresh controlled, unregistered address for each unknown-account sample.
+
+```bash
+curl -s -i -X POST "$TARGET/api" -H 'Content-Type: application/json' --data '{'   # malformed JSON
+curl -s -i -X PATCH "$TARGET/api"                                                   # unsupported method
+```
+
+Completion criteria:
+- Probes ran only against the permitted instance and flows, with side effects stated, or this step is marked skipped.
+- Each response that leaks internals or differs between known and unknown accounts is recorded as a finding.
+
+### 6. Rank findings and report
 
 #### Severity
+
+Rate by real impact and exploitability. When the user or a compliance process uses CVSS, add a CVSS 3.1 (or 4.0) vector to each finding and use its band: Critical 9.0–10.0, High 7.0–8.9, Medium 4.0–6.9, Low 0.1–3.9.
 
 | Level | Criteria | Examples |
 | --- | --- | --- |
 | 🔴 Critical | Immediate, exploitable risk | SQL injection, RCE, exposed secrets, broken auth |
 | 🟠 High | Significant concern, likely exploitable | auth bypass, IDOR, missing authz on sensitive data |
-| 🟡 Medium | Potential vulnerability | missing validation, weak crypto, verbose errors |
-| 🟢 Low | Defense-in-depth improvement | missing security header, better logging |
+| 🟡 Medium | Potential vulnerability | missing validation, weak crypto, error output that leaks secrets or internal data, account enumeration or stack traces that are easy to trigger without auth (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N` scores 5.3; with `PR:L` it scores 4.3) |
+| 🟢 Low | Defense-in-depth improvement | the same leaks when exploitation is harder (`AC:H`: 3.7 with `PR:N`, 3.1 with `PR:L`), missing security header, better logging |
 | ℹ️ Info | Awareness note | version end-of-life, future hardening |
 
 #### Output format
@@ -178,6 +202,7 @@ Completion criteria:
 
 ### [Severity] Title
 - **OWASP**: A03:2021-Injection (and A05:2025 if reclassified)
+- **CVSS** (optional): `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8)
 - **Location**: `src/api/upload.ts:42`
 - **Issue**: One-line description
 - **Impact**: What an attacker can do
@@ -201,5 +226,5 @@ Completion criteria:
 - **Map to standards**: cite the OWASP Top 10 category and, where relevant, the ASVS requirement ID and Cheat Sheet. This makes findings auditable and educational.
 - **Verify, don't assume**: read the actual code before flagging. A pattern that looks vulnerable may be mitigated elsewhere — confirm the mitigation is missing before reporting.
 - **Prioritize by exploitability**: a Critical finding that requires no auth and is internet-reachable outranks a theoretical issue behind admin auth.
-- **Stay read-only**: never modify code during an audit. Use inspection-only commands (`git diff`, `npm audit`, `cat`, `grep`). If your environment provides an `execute()` wrapper, prefer it for read-only command execution.
+- **Stay read-only**: never modify code during an audit. Use inspection-only commands (`git diff`, `npm audit`, `cat`, `grep`, and the permitted probes in step 5, which can change state). If your environment provides an `execute()` wrapper, prefer it for read-only command execution.
 - **Note the version**: when citing OWASP Top 10, state whether you are using the 2021 or 2025 edition — they differ (see `reference/owasp-top-10.md`).
