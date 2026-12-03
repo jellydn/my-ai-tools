@@ -30,7 +30,7 @@ Do **not** use write or edit — you audit, not modify.
 - Secure session management
 - Authorization checks at appropriate layers
 - Password handling (hashing, storage)
-- No account enumeration: same status, body, and timing for known and unknown accounts on login, signup, reset, MFA, and resend-code
+- No account enumeration: same status, body (ignoring per-request IDs and timestamps), and timing for known and unknown accounts on login, signup, reset, MFA, and resend-code
 - Identity provider enumeration-protection settings are on; raw provider errors never reach the UI
 - API token security
 - Principle of least privilege
