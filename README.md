@@ -290,6 +290,36 @@ new sessions after the Inbox has been started once; restart the agent to load it
 Use `plannotator inbox stop` only when you want to stop the shared Inbox, because other agent sessions use
 the same process. Run `plannotator inbox --help` for the complete CLI reference.
 
+#### Reaching the Inbox from another machine
+
+The Inbox binds `127.0.0.1`. Two supported ways publish it beyond this computer:
+
+```bash
+# Owner-only, over your tailnet
+plannotator inbox --tailscale
+
+# A public name with a Cloudflare Access login, through your own account
+plannotator inbox cloudflare-access setup --email you@example.com --zone example.com --hostname inbox.example.com
+```
+
+`--tailscale` publishes for that run and prints a
+`https://<machine>.<tailnet>.ts.net:<port>/` address that only your tailnet can open. To keep it published
+at every start, set `"inboxTailscale": true` in `~/.plannotator/config.json`, or use the switch in the
+Inbox's Settings. `cloudflare-access setup` creates its own tunnel, the Access application for one e-mail,
+and the DNS record; it needs an API token with Account: Cloudflare Tunnel Edit, Access: Apps and Policies
+Edit, Access: Organizations, Identity Providers, and Groups Edit, and Zone: DNS Edit.
+
+A hand-made tunnel does not work. The Inbox answers `403` to any request that carries
+`CF-Connecting-IP`, `X-Forwarded-For`, `CF-Ray`, or `Tailscale-User-Login`, with
+`{"error":"This answers only on this computer, not over the tailnet.","code":"local_only"}`, because the
+same port also serves the agent tools. A `cloudflared tunnel run --url ...` therefore gives a working
+connector and a 403 page, whatever the DNS record says.
+
+On macOS the Inbox runs as a launchd job, `~/Library/LaunchAgents/ai.plannotator.inbox.plist`, so its
+environment comes from that file's `EnvironmentVariables` rather than the shell that started it. After you
+edit that file, run `launchctl bootout` and then `launchctl bootstrap`; `kickstart` reuses the cached
+configuration.
+
 If the wrapper says all prerequisites are met but Bash then reports missing Node/npm, check that the downloaded
 `install.ps1` includes `Find-Node` and the `OpenJS.NodeJS.LTS` installation step. A stale web deployment can serve
 an older wrapper while cloning the latest Bash installer. Maintainers must check the **Dokku Deploy** workflow
