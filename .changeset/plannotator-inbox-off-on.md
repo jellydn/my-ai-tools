@@ -2,4 +2,4 @@
 "my-ai-tools": patch
 ---
 
-Support `off` / `on` in the Plannotator Inbox slash command and pass arguments through on Gemini CLI.
+Support `off` / `on` in the Plannotator Inbox slash command on Gemini CLI and OpenCode.
