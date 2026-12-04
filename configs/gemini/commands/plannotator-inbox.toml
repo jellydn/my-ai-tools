@@ -20,6 +20,8 @@ The Plannotator Inbox is one window on this computer where you leave the person 
 
 ## Your task
 
+If the person's arguments after this command (`{{args}}`) are `off` or `on`, run `plannotator inbox off` or `plannotator inbox on` with the shell tool instead of the steps below, and tell them the first line it prints. Do not pass those words to `plannotator inbox --open`: it takes an optional thread name, so `--open off` would open a thread called "off". If the arguments name a thread, run `plannotator inbox --open <thread>` to show that thread.
+
 The output above is the Plannotator Inbox's address; it opened in the browser unless the output says why not. Tell the user the address in one sentence, with that reason when there is one. If the output is an error, tell the user what it says; `Unknown inbox option: --open` means their Plannotator is older than this command (update with `plannotator update`, or run `plannotator inbox` in a terminal).
 
 This command starts no new work and resumes none: do anything else the person asked in the same message, otherwise stop there. For the rest of this session, use the Inbox as above: for a decision the person is not here to make, and to hand over long work you finished.
