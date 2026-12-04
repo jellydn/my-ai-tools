@@ -63,3 +63,5 @@ configs/openmausbot/*.json
 configs/openmausbot/bots/
 /.pi-subagents/artifacts
 /.pi
+/.codex/skills/babysit-pr
+.vercel
