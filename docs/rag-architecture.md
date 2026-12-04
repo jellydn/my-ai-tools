@@ -46,7 +46,10 @@ publishes its complete plaintext corpus, not just the snippets retrieved by a qu
 Generated indexes, dependencies, caches, secret-file patterns, and repository metadata
 are excluded. Source files are limited to 1 MiB each, 20 MiB total input, and 5,000
 chunks. Failure to fetch the public checkout stops the build. Optional Issue/PR API
-failure only omits conversation enrichment. Publicly committed secrets are already
+failure only omits conversation enrichment. Chunks that the embedding provider rejects
+(for example, a content-safety rejection) are isolated and skipped; the rest of the
+index is still built. Rejected chunks are cached across builds so a rebuild does not
+retry them. Publicly committed secrets are already
 public: this filter is not a substitute for secret scanning and credential rotation.
 
 Git and network access are required when building indexes. Set `GITHUB_REPOSITORY=owner/repo`
