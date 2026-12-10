@@ -36,11 +36,7 @@ test("checkWatchdog: rejects inactivity when no activity and no in-flight", () =
 });
 
 test("checkWatchdog: max-wait takes priority over inactivity", () => {
-	const verdict = checkWatchdog(
-		EXECUTOR_MAX_TIMEOUT_MS + 1,
-		EXECUTOR_INACTIVITY_TIMEOUT_MS + 1,
-		false,
-	);
+	const verdict = checkWatchdog(EXECUTOR_MAX_TIMEOUT_MS + 1, EXECUTOR_INACTIVITY_TIMEOUT_MS + 1, false);
 	expect(verdict.action).toBe("reject");
 	if (verdict.action !== "reject") throw new Error("unreachable");
 	expect(verdict.kind).toBe("max-wait");
@@ -260,21 +256,13 @@ test("createActivityWatchdog: cleanup is idempotent after self-clear", async () 
 test("checkWatchdog: multiple in-flight calls all prevent inactivity timeout", () => {
 	// Simulates: tool.call fired twice (2 in-flight), neither has a result yet.
 	// Even with high inactivity elapsed, in-flight=true prevents timeout.
-	const verdict = checkWatchdog(
-		EXECUTOR_INACTIVITY_TIMEOUT_MS + 5000,
-		EXECUTOR_INACTIVITY_TIMEOUT_MS + 5000,
-		true,
-	);
+	const verdict = checkWatchdog(EXECUTOR_INACTIVITY_TIMEOUT_MS + 5000, EXECUTOR_INACTIVITY_TIMEOUT_MS + 5000, true);
 	expect(verdict).toEqual({ action: "continue" });
 });
 
 test("checkWatchdog: in-flight=false after all results arrive triggers inactivity", () => {
 	// Simulates: all tool results arrived, then no activity for 10+ min.
-	const verdict = checkWatchdog(
-		EXECUTOR_INACTIVITY_TIMEOUT_MS + 5000,
-		EXECUTOR_INACTIVITY_TIMEOUT_MS + 1,
-		false,
-	);
+	const verdict = checkWatchdog(EXECUTOR_INACTIVITY_TIMEOUT_MS + 5000, EXECUTOR_INACTIVITY_TIMEOUT_MS + 1, false);
 	expect(verdict.action).toBe("reject");
 	if (verdict.action !== "reject") throw new Error("unreachable");
 	expect(verdict.kind).toBe("inactivity");

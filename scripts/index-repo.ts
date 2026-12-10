@@ -106,9 +106,7 @@ async function createEmbeddings(chunks: string[]): Promise<(number[] | null)[]> 
 async function main() {
 	const apiKey = resolveApiKey();
 	if (!apiKey) {
-		console.error(
-			"OPENAI_API_KEY (or OPENROUTER_API_KEY) is not set. Copy .env.example to .env and add your key.",
-		);
+		console.error("OPENAI_API_KEY (or OPENROUTER_API_KEY) is not set. Copy .env.example to .env and add your key.");
 		process.exit(1);
 	}
 

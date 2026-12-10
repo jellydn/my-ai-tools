@@ -21,11 +21,7 @@ type Page = {
 };
 
 function escapeHtml(value: string): string {
-	return value
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;");
+	return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
 function pageTitle(markdown: string, file: string): string {
@@ -102,10 +98,7 @@ ${body}
 
 function indexPage(pages: Page[], nav: string): string {
 	const items = pages
-		.map(
-			(page) =>
-				`<li><a href="${page.file.replace(/\.md$/, ".html")}">${escapeHtml(page.title)}</a></li>`,
-		)
+		.map((page) => `<li><a href="${page.file.replace(/\.md$/, ".html")}">${escapeHtml(page.title)}</a></li>`)
 		.join("\n");
 	const body = `<h1>Documentation</h1>
 <p>Practical guides and notes for my-ai-tools.</p>

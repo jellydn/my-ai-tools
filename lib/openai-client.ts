@@ -37,9 +37,7 @@ export function resolveApiKey(): string | undefined {
  */
 export function getDefaultEmbeddingModel(): string {
 	const apiKey = resolveApiKey();
-	return apiKey && isOpenRouterKey(apiKey)
-		? DEFAULT_OPENROUTER_EMBEDDING_MODEL
-		: DEFAULT_EMBEDDING_MODEL;
+	return apiKey && isOpenRouterKey(apiKey) ? DEFAULT_OPENROUTER_EMBEDDING_MODEL : DEFAULT_EMBEDDING_MODEL;
 }
 
 /** OpenAI-compatible client (OpenAI, OpenRouter, etc.) from env. */

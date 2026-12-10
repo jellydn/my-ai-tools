@@ -13,4 +13,5 @@ repos:
     rev: v0.51.0
     hooks:
       - id: oxfmt
-        exclude: ^(lib/code-taste/|scripts/code-taste\.ts|tests/code-taste\.test\.ts)$
+        # Biome owns JS/TS/JSON/CSS formatting (see biome.json); oxfmt formats the rest.
+        types_or: [markdown, yaml]

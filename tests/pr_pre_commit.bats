@@ -50,7 +50,7 @@ PRE_COMMIT_CONFIG="$REPO_ROOT/.pre-commit-config.yaml"
     [ "$status" -eq 0 ]
 }
 
-@test ".pre-commit-config.yaml does not define types_or for oxfmt" {
-    run grep -F "types_or" "$PRE_COMMIT_CONFIG"
-    [ "$status" -ne 0 ]
+@test ".pre-commit-config.yaml limits oxfmt to markdown and yaml (Biome owns JS/TS/JSON/CSS)" {
+    run grep -F "types_or: [markdown, yaml]" "$PRE_COMMIT_CONFIG"
+    [ "$status" -eq 0 ]
 }
