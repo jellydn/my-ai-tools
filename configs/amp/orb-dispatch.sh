@@ -7,7 +7,7 @@ set -euo pipefail
 
 SMOLVM="${SMOLVM:-smolvm}"
 TRIES="${AMP_ORB_WORKDIR:-$HOME/src/tries}"
-GUEST_WORKDIR=/home/user/tries
+GUEST_WORKDIR=/home/user/tries # conventions-ok: path inside the orb guest
 SNAP_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/amp-orbs/snapshots"
 CPUS="${ORB_CPUS:-4}"
 MEMORY_MIB="${ORB_MEMORY_MIB:-8192}"

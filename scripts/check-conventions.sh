@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Deterministic checks for the shell conventions in AGENTS.md.
+# Usage: scripts/check-conventions.sh [repo-root]   (exits 1 on any violation)
+# Silence a deliberate exception by ending the line with: # conventions-ok: <reason>
+set -uo pipefail
+cd "${1:-$(dirname "${BASH_SOURCE[0]}")/..}" || exit 2
+
+shopt -s nullglob
+shell_files=()
+for f in cli.sh generate.sh install.sh lib/*.sh scripts/*.sh; do
+	[ -f "$f" ] && shell_files+=("$f")
+done
+failed=0
+
+report() { # report <rule> <matches>
+	[ -z "$2" ] && return 0
+	printf 'FAIL: %s\n%s\n\n' "$1" "$2"
+	failed=1
+}
+
+allowed() { grep -v 'conventions-ok'; }
+
+report "Set PATH with ensure_dir_on_path, not PATH= or export PATH=" \
+	"$(grep -HnE '^\s*(export\s+)?PATH=' "${shell_files[@]}" | allowed)"
+
+# Comments may show example paths; the grok prompt quotes example file:// links on purpose.
+report "Use \$HOME or ~ instead of absolute home paths in configs and scripts" \
+	"$(grep -rHnE --exclude-dir=node_modules --exclude=grok-46-mode.ts '(/Users|/home)/[A-Za-z]' configs "${shell_files[@]}" 2>/dev/null |
+		grep -vE '^[^:]+:[0-9]+:\s*(#|//)' | allowed)"
+
+# Temp-file cleanup is fine; recursive deletes and writes under $HOME must honor --dry-run.
+report "Wrap recursive deletes and \$HOME writes in execute/execute_quoted" \
+	"$(grep -HnE '^\s*(sudo\s+)?(rm\s+-[a-zA-Z]*r|(rm|mv|cp|ln|mkdir|chmod|chown|touch)\s.*\$\{?HOME)' "${shell_files[@]}" | allowed)"
+
+# Entry points (outside lib/) that source lib/common.sh need the bash re-exec guard first, then set -e.
+for f in *.sh scripts/*.sh; do
+	common=$(grep -nE '^\s*(\.|source)\s.*lib/common\.sh' "$f" | head -1 | cut -d: -f1)
+	[ -n "$common" ] || continue
+	guard=$(grep -nE '^\s*(\.|source)\s.*lib/require_bash\.sh' "$f" | head -1 | cut -d: -f1)
+	set_e=$(grep -nE '^set -e' "$f" | head -1 | cut -d: -f1)
+	if [ -z "$guard" ] || [ "$guard" -gt "$common" ] || { [ -n "$set_e" ] && [ "$set_e" -lt "$guard" ]; }; then
+		report "Source lib/require_bash.sh before set -e and lib/common.sh" "$f"
+	fi
+done
+
+[ "$failed" -eq 0 ] && echo "Shell conventions OK"
+exit "$failed"

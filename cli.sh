@@ -136,6 +136,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
 	VERBOSE=false
 
 	# Track whether Amp is installed (for backlog.md dependency)
+	# shellcheck disable=SC2034 # read in lib/install-deps.sh
 	AMP_INSTALLED=false
 	# Track whether --migrate-gemini flag was passed (standalone Gemini→Antigravity migration)
 	MIGRATE_GEMINI=false
@@ -202,10 +203,6 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
 			log_info "Rolling back last transaction..."
 			rollback_transaction
 			exit $?
-			;;
-		-h | --help)
-			echo "Usage: $0 [--dry-run] [--backup] [--no-backup] [--yes|-y] [-v|--verbose] [--migrate-gemini] [--rollback] [-h|--help]"
-			exit 0
 			;;
 		*)
 			echo "Unknown option: $arg"
@@ -2310,7 +2307,7 @@ copy_cline_configs() {
 			if [ -d "$skill_dir" ]; then
 				local skill_name
 				skill_name=$(basename "$skill_dir")
-				rm -rf "$HOME/.cline/skills/$skill_name"
+				execute_quoted rm -rf "$HOME/.cline/skills/$skill_name"
 				safe_copy_dir "$skill_dir" "$HOME/.cline/skills/$skill_name"
 			fi
 		done

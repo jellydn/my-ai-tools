@@ -462,6 +462,7 @@ install_amp() {
 			log_error "Amp installation could not be verified with amp version at $bin_dir."
 			return 1
 		fi
+		# shellcheck disable=SC2034 # read in lib/install-deps.sh
 		AMP_INSTALLED=true
 		log_success "Amp is available ($version)"
 	}

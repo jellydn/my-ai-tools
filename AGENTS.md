@@ -7,15 +7,17 @@ Monorepo for **my-ai-tools** — source-of-truth configs for 14+ AI coding assis
 ## Essential Commands
 
 ```bash
-bash -n cli.sh generate.sh lib/*.sh lib/install.sh  # Syntax gate (CI runs this)
-bash -n cli.sh generate.sh install.sh scripts/*.sh   # CI gates this exact set
+bash -n cli.sh generate.sh install.sh lib/*.sh scripts/*.sh  # Syntax gate (CI)
 ./cli.sh --dry-run                                    # Preview install plan — ALWAYS run first
 ./cli.sh                                              # Install configs into $HOME
 ./generate.sh --dry-run                               # Preview export
 ./generate.sh                                         # Export local configs from $HOME back to repo
 ./scripts/sync-token-efficiency.sh --check            # Verify profiles are in sync (exit 1 if stale)
-biome check .                                         # Format check (tabs, 120 width, double quotes)
-biome check --write .                                 # Format in place
+biome check --write .                                 # Format JS/TS/JSON/CSS
+# CI lint gates (see .github/workflows/test.yml): biome ci, both typechecks, shellcheck, conventions
+bun run typecheck && bun run --cwd configs/claude/hooks typecheck  # hooks need bun install --cwd first
+shellcheck -S warning cli.sh generate.sh install.sh lib/*.sh scripts/*.sh
+scripts/check-conventions.sh
 bats tests/                                           # Run ALL functional tests locally
 bats tests/cli.bats                                   # Run a single test file
 ```
@@ -45,9 +47,7 @@ Never run `./cli.sh` without `--dry-run` first. Config validation runs automatic
 
 - CI runs **only**: `bats tests/pr_*.bats tests/generate.bats tests/sh_reexec.bats`
 - Running `bats tests/` locally executes many more files (skill/tool-specific) that CI does NOT run — don't assume CI coverage is complete.
-- `bash -n cli.sh generate.sh` is the cheapest syntax check and is what CI gates on first.
-- `biome check .` and `configs/claude/hooks` typecheck report pre-existing formatting/`tsconfig` deviations (tsconfig omits node/dom libs). These are repo-state issues, not environment failures.
-- `pre-commit run --all-files` runs: trailing-whitespace, end-of-file-fixer, check-yaml, check-added-large-files, oxfmt.
+- `pre-commit run --all-files` runs: trailing-whitespace, end-of-file-fixer, check-yaml, check-added-large-files, oxfmt (Markdown/YAML only; Biome owns JS/TS/JSON/CSS).
 - `lib/` modules must stay **under 1000 lines** — `tests/pr_install_deps.bats` enforces it.
 
 ### macOS host: run bats via microsandbox
@@ -67,13 +67,14 @@ On the cloud VM `bats` is preinstalled — run `bats tests/` directly.
 
 ## Shell Script Conventions (enforced in cli.sh, generate.sh, lib/)
 
-- **Re-exec guard**: every entry point sources `lib/require_bash.sh` _before_ `lib/common.sh`. `common.sh` uses bash-only syntax (`<()`, arrays, `${var//pat/repl}`) that crashes under `sh`/`dash`.
-- `set -e` goes _after_ the re-exec guard.
+`scripts/check-conventions.sh` checks the first four; read its FAIL message. Allow an exception with `# conventions-ok: <reason>`.
+
+- Entry points: source `lib/require_bash.sh`, then `set -e`, then `lib/common.sh`.
+- PATH: `ensure_dir_on_path "<dir>"`, never `PATH=`.
+- Dry-run: wrap side effects in `execute()` / `execute_quoted()`.
+- Paths: `$HOME` or relative, never absolute home paths.
 - **Installer layout**: per-tool installers live in `lib/install.sh`; prerequisites (runtimes, formatters, MCP binaries) live in `lib/install-deps.sh`, which `lib/install.sh` **must source** (`source "$(dirname "${BASH_SOURCE[0]}")/install-deps.sh"`).
 - **New installers**: register in the ordered `INSTALL_SEQUENCE` table in `cli.sh` (`"<allowlist-key>:<installer>"`). The `-y` allowlist matches the `<allowlist-key>` portion; extra tools must be optional. Do not add another `if tool_allowed` block.
-- **PATH**: never `export PATH=` directly — call `ensure_dir_on_path "<dir>"` (defined in `lib/install-deps.sh`, sourced by `lib/install.sh`).
-- **Dry-run**: wrap every side-effecting command in `execute()` / `execute_quoted()` (defined in `lib/common.sh`). Never run destructive commands directly.
-- Paths: use `$HOME` / relative. **No absolute paths** in configs or scripts.
 - Quote all variables, use `local`, and use `log_info`/`log_success`/`log_warning`/`log_error` for output.
 
 ## Key Gotchas

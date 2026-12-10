@@ -10,6 +10,41 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Lint, Typecheck, and Shell Conventions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: |
+          bun install --frozen-lockfile
+          bun install --frozen-lockfile --cwd configs/claude/hooks
+
+      - name: Biome
+        run: bunx biome ci .
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Typecheck Claude hooks
+        run: bun run --cwd configs/claude/hooks typecheck
+
+      - name: Bash syntax
+        run: bash -n cli.sh generate.sh install.sh lib/*.sh scripts/*.sh
+
+      - name: ShellCheck
+        run: shellcheck -S warning cli.sh generate.sh install.sh lib/*.sh scripts/*.sh
+
+      - name: Shell conventions
+        run: scripts/check-conventions.sh
+
   packages:
     name: Workspace package tests
     runs-on: ubuntu-latest
@@ -70,12 +105,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
-
-      - name: Typecheck
-        run: bun run typecheck
-
-      - name: Biome check (code-taste)
-        run: bunx biome check lib/code-taste lib/vector-similarity.ts lib/retriever.ts scripts/code-taste.ts tests/code-taste.test.ts tests/retriever.test.ts
 
       - name: Run code taste tests
         run: bun test tests/code-taste.test.ts tests/retriever.test.ts

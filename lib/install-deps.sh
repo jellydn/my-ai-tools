@@ -66,10 +66,10 @@ ensure_dir_on_path() {
 			remaining="${remaining//":$dir:"/:}"
 		done
 		remaining="${remaining#:}"
-		PATH="${remaining%:}"
+		PATH="${remaining%:}" # conventions-ok: ensure_dir_on_path owns PATH
 	fi
 	if case ":$PATH:" in *":$dir:"*) false ;; *) true ;; esac then
-		export PATH="$dir:$PATH"
+		export PATH="$dir:$PATH" # conventions-ok: ensure_dir_on_path owns PATH
 	fi
 }
 

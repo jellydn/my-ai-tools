@@ -433,7 +433,7 @@ cleanup_old_backups() {
 	if [ -n "$old_backups" ]; then
 		for backup_dir in $old_backups; do
 			if [ -d "$backup_dir" ]; then
-				rm -rf "$backup_dir"
+				rm -rf "$backup_dir" # conventions-ok: DRY_RUN handled above
 				log_info "Cleaned up old backup: $backup_dir"
 			fi
 		done
