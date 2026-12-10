@@ -7,17 +7,15 @@ Monorepo for **my-ai-tools** — source-of-truth configs for 14+ AI coding assis
 ## Essential Commands
 
 ```bash
-bash -n cli.sh generate.sh install.sh lib/*.sh scripts/*.sh  # Syntax gate (CI)
 ./cli.sh --dry-run                                    # Preview install plan — ALWAYS run first
 ./cli.sh                                              # Install configs into $HOME
 ./generate.sh --dry-run                               # Preview export
 ./generate.sh                                         # Export local configs from $HOME back to repo
 ./scripts/sync-token-efficiency.sh --check            # Verify profiles are in sync (exit 1 if stale)
 biome check --write .                                 # Format JS/TS/JSON/CSS
-# CI lint gates (see .github/workflows/test.yml): biome ci, both typechecks, shellcheck, conventions
+# CI lint gates (see .github/workflows/test.yml): biome ci, both typechecks, shell checks
 bun run typecheck && bun run --cwd configs/claude/hooks typecheck  # hooks need bun install --cwd first
-shellcheck -S warning cli.sh generate.sh install.sh lib/*.sh scripts/*.sh
-scripts/check-conventions.sh
+scripts/check-conventions.sh                          # bash -n + shellcheck + conventions on cli/generate/install.sh, lib/, scripts/
 bats tests/                                           # Run ALL functional tests locally
 bats tests/cli.bats                                   # Run a single test file
 ```
@@ -67,7 +65,7 @@ On the cloud VM `bats` is preinstalled — run `bats tests/` directly.
 
 ## Shell Script Conventions (enforced in cli.sh, generate.sh, lib/)
 
-`scripts/check-conventions.sh` checks the first four; read its FAIL message. Allow an exception with `# conventions-ok: <reason>`.
+`scripts/check-conventions.sh` checks the first four (plus `bash -n` and shellcheck); read its FAIL message. Allow an exception with `# conventions-ok: <reason>`.
 
 - Entry points: source `lib/require_bash.sh`, then `set -e`, then `lib/common.sh`.
 - PATH: `ensure_dir_on_path "<dir>"`, never `PATH=`.

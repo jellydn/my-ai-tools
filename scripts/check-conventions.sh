@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deterministic checks for the shell conventions in AGENTS.md.
+# Single entry point for shell checks: bash -n, shellcheck -S warning, and the AGENTS.md conventions.
 # Usage: scripts/check-conventions.sh [repo-root]   (exits 1 on any violation)
 # Silence a deliberate exception by ending the line with: # conventions-ok: <reason>
 set -uo pipefail
@@ -19,6 +19,16 @@ report() { # report <rule> <matches>
 }
 
 allowed() { grep -v 'conventions-ok'; }
+
+for f in "${shell_files[@]}"; do
+	report "bash -n syntax error" "$(bash -n "$f" 2>&1)"
+done
+
+if command -v shellcheck >/dev/null 2>&1; then
+	report "shellcheck -S warning" "$(shellcheck -S warning -f gcc "${shell_files[@]}")"
+else
+	report "shellcheck is not installed" "Install it (apt install shellcheck / brew install shellcheck)."
+fi
 
 report "Set PATH with ensure_dir_on_path, not PATH= or export PATH=" \
 	"$(grep -HnE '^\s*(export\s+)?PATH=' "${shell_files[@]}" | allowed)"
@@ -43,5 +53,5 @@ for f in *.sh scripts/*.sh; do
 	fi
 done
 
-[ "$failed" -eq 0 ] && echo "Shell conventions OK"
+[ "$failed" -eq 0 ] && echo "Shell checks OK"
 exit "$failed"

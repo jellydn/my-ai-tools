@@ -36,13 +36,7 @@ jobs:
       - name: Typecheck Claude hooks
         run: bun run --cwd configs/claude/hooks typecheck
 
-      - name: Bash syntax
-        run: bash -n cli.sh generate.sh install.sh lib/*.sh scripts/*.sh
-
-      - name: ShellCheck
-        run: shellcheck -S warning cli.sh generate.sh install.sh lib/*.sh scripts/*.sh
-
-      - name: Shell conventions
+      - name: Shell checks (bash -n, shellcheck, conventions)
         run: scripts/check-conventions.sh
 
   packages:
