@@ -16,11 +16,6 @@ teardown() {
     rm -rf "$FIXTURE"
 }
 
-@test "repository passes its own shell conventions" {
-    run "$CHECK"
-    [ "$status" -eq 0 ]
-}
-
 @test "allowed forms pass: guarded entry point, temp cleanup, comments, markers" {
     cat >"$FIXTURE/cli.sh" <<'EOF'
 #!/bin/bash

@@ -13,8 +13,7 @@ Monorepo for **my-ai-tools** — source-of-truth configs for 14+ AI coding assis
 ./generate.sh                                         # Export local configs from $HOME back to repo
 ./scripts/sync-token-efficiency.sh --check            # Verify profiles are in sync (exit 1 if stale)
 biome check --write .                                 # Format JS/TS/JSON/CSS
-# CI lint gates (see .github/workflows/test.yml): biome ci, both typechecks, shell checks
-bun run typecheck && bun run --cwd configs/claude/hooks typecheck  # hooks need bun install --cwd first
+bun run check                                         # CI gate (~15s): biome, typechecks, shell checks, CI tests
 scripts/check-conventions.sh                          # bash -n + shellcheck on all .sh; conventions on the installer
 bats tests/                                           # Run ALL functional tests locally
 bats tests/cli.bats                                   # Run a single test file
@@ -43,7 +42,8 @@ Never run `./cli.sh` without `--dry-run` first. Config validation runs automatic
 
 ## Testing
 
-- CI runs **only**: `bats tests/pr_*.bats tests/generate.bats tests/sh_reexec.bats`
+- **Run `bun run check` before you say a task is done.** CI runs the same command. Its bats set is only `tests/pr_*.bats tests/generate.bats tests/sh_reexec.bats`.
+- `tests/pr_install_snapshot.bats` compares the installed file tree to `tests/fixtures/install-tree.txt`. After an intended install change, run `UPDATE_SNAPSHOT=1 bats tests/pr_install_snapshot.bats` and review the diff.
 - Running `bats tests/` locally executes many more files (skill/tool-specific) that CI does NOT run — don't assume CI coverage is complete.
 - `pre-commit run --all-files` runs: trailing-whitespace, end-of-file-fixer, check-yaml, check-added-large-files, oxfmt (Markdown/YAML only; Biome owns JS/TS/JSON/CSS).
 - `lib/` modules must stay **under 1000 lines** — `tests/pr_install_deps.bats` enforces it.

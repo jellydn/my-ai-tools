@@ -23,6 +23,7 @@
 		"test:rag": "tsx --test tests/rag-indexer.test.ts",
 		"test:code-taste": "bun test tests/code-taste.test.ts",
 		"typecheck": "bun node_modules/typescript/lib/tsc.js --noEmit",
+		"check": "bash scripts/check.sh",
 		"build:packages": "npm run build --workspaces --if-present",
 		"test:packages": "npm test --workspaces --if-present",
 		"link:user-memory": "npm run build --workspace @jellydn/user-memory-mcp && npm link --workspace @jellydn/user-memory-mcp",
