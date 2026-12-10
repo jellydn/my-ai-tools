@@ -41,7 +41,8 @@ fi
 report "Set PATH with ensure_dir_on_path, not PATH= or export PATH=" \
 	"$(grep -HnE '^\s*(export\s+)?PATH=' "${shell_files[@]}" | allowed)"
 
-# Comments may show example paths; the grok prompt quotes example file:// links on purpose.
+# Comments may show example paths. grok-46-mode.ts is excluded because its example file:// links sit inside a
+# prompt template literal, where a conventions-ok marker would change the prompt text the model sees.
 report "Use \$HOME or ~ instead of absolute home paths in configs and scripts" \
 	"$(grep -rHnE --exclude-dir=node_modules --exclude=grok-46-mode.ts '(/Users|/home)/[A-Za-z]' configs "${shell_files[@]}" 2>/dev/null |
 		grep -vE '^[^:]+:[0-9]+:\s*(#|//)' | allowed)"
