@@ -59,12 +59,14 @@ EOF
 
 @test "flags bash syntax errors and shellcheck warnings" {
     printf 'if true; then\n' >"$FIXTURE/lib/broken.sh"
-    mkdir -p "$FIXTURE/scripts"
-    printf '#!/bin/bash\necho "$undefined_var"\n' >"$FIXTURE/scripts/warn.sh"
+    mkdir -p "$FIXTURE/configs/tool/hooks" "$FIXTURE/configs/tool/node_modules"
+    printf '#!/bin/bash\necho "$undefined_var"\n' >"$FIXTURE/configs/tool/hooks/warn.sh"
+    printf 'if true; then\n' >"$FIXTURE/configs/tool/node_modules/vendored.sh"
     run "$CHECK" "$FIXTURE"
     [ "$status" -eq 1 ]
     [[ "$output" == *"bash -n syntax error"$'\n'"lib/broken.sh"* ]]
-    [[ "$output" == *"scripts/warn.sh:2:"*"SC2154"* ]]
+    [[ "$output" == *"configs/tool/hooks/warn.sh:2:"*"SC2154"* ]]
+    [[ "$output" != *"vendored.sh"* ]]
 }
 
 @test "flags set -e placed before the re-exec guard" {

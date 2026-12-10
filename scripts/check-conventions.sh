@@ -20,12 +20,20 @@ report() { # report <rule> <matches>
 
 allowed() { grep -v 'conventions-ok'; }
 
-for f in "${shell_files[@]}"; do
+# Syntax and shellcheck also cover hook and skill scripts; the convention rules below target the installer.
+shopt -s globstar
+lint_files=("${shell_files[@]}")
+for f in configs/**/*.sh skills/**/*.sh; do
+	[[ "$f" == *node_modules* ]] || lint_files+=("$f")
+done
+
+for f in "${lint_files[@]}"; do
 	report "bash -n syntax error" "$(bash -n "$f" 2>&1)"
 done
 
+# SC1090 only says shellcheck cannot follow a runtime `. "$var"`; Orca exports hooks that do this on purpose.
 if command -v shellcheck >/dev/null 2>&1; then
-	report "shellcheck -S warning" "$(shellcheck -S warning -f gcc "${shell_files[@]}")"
+	report "shellcheck -S warning" "$(shellcheck -S warning -e SC1090 -f gcc "${lint_files[@]}")"
 else
 	report "shellcheck is not installed" "Install it (apt install shellcheck / brew install shellcheck)."
 fi

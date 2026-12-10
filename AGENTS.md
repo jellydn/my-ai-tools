@@ -15,7 +15,7 @@ Monorepo for **my-ai-tools** — source-of-truth configs for 14+ AI coding assis
 biome check --write .                                 # Format JS/TS/JSON/CSS
 # CI lint gates (see .github/workflows/test.yml): biome ci, both typechecks, shell checks
 bun run typecheck && bun run --cwd configs/claude/hooks typecheck  # hooks need bun install --cwd first
-scripts/check-conventions.sh                          # bash -n + shellcheck + conventions on cli/generate/install.sh, lib/, scripts/
+scripts/check-conventions.sh                          # bash -n + shellcheck on all .sh; conventions on the installer
 bats tests/                                           # Run ALL functional tests locally
 bats tests/cli.bats                                   # Run a single test file
 ```

@@ -31,9 +31,6 @@ if ! python3 -c "import mempalace" 2>/dev/null; then
     exit 0
 fi
 
-# Generate timestamp and session info
-TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-SESSION_ID=$(echo "$CLAUDE_SESSION_ID" | cut -c1-8)
 COMPACT_REASON="${COMPACT_REASON:-context_window}"
 
 log_hook "INFO: Triggered (reason: $COMPACT_REASON)"
