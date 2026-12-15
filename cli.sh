@@ -50,6 +50,9 @@ INSTALL_SEQUENCE=(
 	"qmd:handle_qmd_installation_if_needed"
 	"claude:install_claude_code"
 	"rtk:install_rtk"
+	# OmniRoute server: the clients below already default to it (omniroute/free).
+	# Opt in with --with-tools=omniroute; off the default -y allowlist.
+	"omniroute:install_omniroute"
 	# OpenCode 2 is the default `opencode` binary. Do not install OpenCode 1 first.
 	"opencode:install_opencode2"
 	"open-cursor:install_open_cursor"

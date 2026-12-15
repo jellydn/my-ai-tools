@@ -3388,6 +3388,61 @@ The repo export is a local copy of the registry files, not a full backup. For co
 
 ---
 
+## 🛜 OmniRoute (Optional)
+
+OmniRoute is a local OpenAI-compatible routing server (dashboard and API on `http://localhost:20128`) with provider fallback, combos, and per-provider quotas. The clients managed by this repository already point at it — OpenCode defaults to `omniroute/free`, and Pi, Claude Code, Codex, Grok, and Factory carry the matching provider config — but until now nothing in this repository installed the server itself or carried its configuration to a new machine.
+
+<details>
+<summary><strong>Installation &amp; Configuration</strong></summary>
+
+### Installation
+
+```bash
+npm install -g omniroute
+# or through this repo's installer (opt-in, see below)
+./cli.sh --with-tools=omniroute
+```
+
+| Item | Detail |
+| ---- | ------ |
+| Binary | `omniroute` (npm package `omniroute`) |
+| Data dir | `$OMNIROUTE_DATA_DIR`, or `~/.omniroute/` by default |
+| API base | `http://localhost:20128/v1` |
+
+### Configuration
+
+There is no text config to track: providers (API-key and OAuth connections), combos, model aliases, and API keys live in `~/.omniroute/storage.sqlite`, encrypted at rest with `STORAGE_ENCRYPTION_KEY` from `~/.omniroute/.env`. The database and the `.env` are a pair — a database restored under a different key loads, but its stored credentials will not decrypt.
+
+Replicating the setup on a new machine is an explicit opt-in export, because the snapshot carries every provider credential:
+
+```bash
+OMNIROUTE_EXPORT=1 ./generate.sh
+```
+
+That asks OmniRoute for its own snapshot (`omniroute backup create --name my-ai-tools-export`) and copies `storage.sqlite`, `backup-info.json`, and `.env` into `configs/omniroute/`. All three are **gitignored** — this repository is public and the export must never be committed; move it to the new machine over a trusted channel only. Call logs (1 GB+ on a used install), server logs, `db_backups/`, and tunnel state are not exported.
+
+Install is off the default `-y` allowlist; use `--with-tools=omniroute` (add `-y` for unattended). The installer installs the npm package only and never writes to the data directory.
+
+### Restore on the new machine
+
+```bash
+omniroute                  # first start initializes ~/.omniroute; stop it again (Ctrl+C)
+cp storage.sqlite ~/.omniroute/storage.sqlite
+cp .env ~/.omniroute/.env
+chmod 600 ~/.omniroute/storage.sqlite ~/.omniroute/.env
+omniroute                  # then verify: omniroute providers list && omniroute combo list
+```
+
+(The server-API alternative to the file copy is `omniroute sync import <backup>/storage.sqlite`.)
+
+Note on upstream sync commands, verified on `omniroute@3.8.55`: `omniroute sync bundle` writes a compact JSON config bundle, but `sync import` rejects it ("the JSON written by `sync bundle` cannot be imported here"), and `sync pull` fails with HTTP 500 against a healthy local server. The `backup create` snapshot above is the proven restore path; see [`configs/omniroute/README.md`](configs/omniroute/README.md).
+
+OmniRoute listens on `0.0.0.0` with no API-key requirement by default (its own startup warning). On untrusted networks bind loopback with `OMNIROUTE_SERVER_HOST=127.0.0.1` in `~/.omniroute/.env`, or set `REQUIRE_API_KEY=true`.
+
+</details>
+
+---
+
 ## 🖥️ Devin CLI (Optional)
 
 [Devin CLI](https://devin.ai) is Cognition AI's coding agent for terminal and cloud workflows.

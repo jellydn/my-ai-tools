@@ -1086,6 +1086,99 @@ generate_openmausbot_configs() {
 	log_success "OpenMausBot configs generated"
 }
 
+generate_omniroute_configs() {
+	# Strict opt-in: the OmniRoute database holds every provider connection
+	# (OAuth tokens and API keys, encrypted at rest) and exports only together
+	# with the STORAGE_ENCRYPTION_KEY in ~/.omniroute/.env. Only an explicit
+	# OMNIROUTE_EXPORT=1 creates a backup. See configs/omniroute/README.md for
+	# what is included and excluded, and the spike findings recorded there
+	# (the JSON config-sync bundle cannot be imported by the CLI in 3.8.55).
+	if [ "${OMNIROUTE_EXPORT:-0}" != "1" ]; then
+		log_info "Skipping OmniRoute export (opt-in; set OMNIROUTE_EXPORT=1)"
+		return 0
+	fi
+
+	log_info "Generating OmniRoute configs..."
+
+	local omni_dir dest backup_name backup_dir
+	omni_dir="${OMNIROUTE_DATA_DIR:-$HOME/.omniroute}"
+	dest="$SCRIPT_DIR/configs/omniroute"
+	backup_name="my-ai-tools-export"
+	backup_dir="$omni_dir/backups/omniroute-backup-$backup_name"
+
+	if ! command -v omniroute >/dev/null 2>&1; then
+		log_error "OmniRoute CLI not found on PATH - cannot create a backup. Skipping OmniRoute export"
+		return 0
+	fi
+
+	if [ ! -d "$omni_dir" ]; then
+		log_warning "OmniRoute data directory not found: $omni_dir"
+		return 0
+	fi
+
+	# The export copies files under $dest, so a data directory inside it
+	# (directly or through a symlink) would lose live app state.
+	local omni_real dest_real
+	omni_real=$(cd "$omni_dir" && pwd -P)
+	if [ -d "$dest" ]; then
+		dest_real=$(cd "$dest" && pwd -P)
+	else
+		dest_real="$(cd "$SCRIPT_DIR" && pwd -P)/configs/omniroute"
+	fi
+	case "$omni_real/" in
+	"$dest_real/"*)
+		log_error "OMNIROUTE_DATA_DIR must not be inside $dest - skipping OmniRoute export"
+		return 0
+		;;
+	esac
+
+	# A consistent snapshot comes from OmniRoute itself, never from copying
+	# the live storage.sqlite (WAL) by hand.
+	if ! execute_quoted omniroute backup create --name "$backup_name"; then
+		log_error "omniroute backup create failed - skipping OmniRoute export"
+		return 0
+	fi
+
+	if [ "$DRY_RUN" = true ]; then
+		execute_quoted mkdir -p "$dest"
+		execute_quoted cp "$backup_dir/storage.sqlite" "$dest/storage.sqlite"
+		execute_quoted cp "$omni_dir/.env" "$dest/.env"
+		log_success "OmniRoute configs generated"
+		return 0
+	fi
+
+	if [ ! -f "$backup_dir/storage.sqlite" ]; then
+		log_error "Backup database not found: $backup_dir/storage.sqlite - skipping OmniRoute export"
+		return 0
+	fi
+
+	execute_quoted mkdir -p "$dest"
+	copy_single "$backup_dir/storage.sqlite" "$dest/storage.sqlite"
+	if [ -f "$backup_dir/backup-info.json" ]; then
+		copy_single "$backup_dir/backup-info.json" "$dest/backup-info.json"
+	fi
+
+	# Provider credentials are encrypted at rest with the key in .env, so the
+	# database is only usable on another machine together with that file.
+	# Prune a stale key when the source no longer has one: a mismatched key
+	# would silently make the restored credentials undecryptable.
+	if [ -f "$omni_dir/.env" ]; then
+		copy_single "$omni_dir/.env" "$dest/.env"
+		execute_quoted chmod 600 "$dest/.env"
+	else
+		execute_quoted rm -f "$dest/.env"
+		log_warning "No $omni_dir/.env found - restored provider credentials will not decrypt without the matching STORAGE_ENCRYPTION_KEY"
+	fi
+	execute_quoted chmod 600 "$dest/storage.sqlite"
+
+	log_warning "The exported database holds provider credentials (OAuth tokens and API keys)"
+	log_warning "It is gitignored and must never be committed to this public repository"
+	log_warning "Move storage.sqlite and .env to the new machine over a trusted channel only"
+	log_warning "Call logs, usage history, tunnels, and db_backups are not exported"
+	log_success "OmniRoute configs generated"
+}
+
+
 generate_codiff_configs() {
 	log_info "Generating Codiff configs..."
 
@@ -1375,6 +1468,9 @@ main() {
 	echo
 
 	generate_openmausbot_configs
+	echo
+
+	generate_omniroute_configs
 	echo
 
 	generate_devin_configs
