@@ -116,6 +116,29 @@ setup() {
 	[ "$status" -ne 0 ]
 }
 
+@test "install_omniroute links the bun-global binary into ~/.local/bin so fish finds it" {
+	run bash -c '
+		set -e
+		home=$(mktemp -d)
+		bin=$(mktemp -d)
+		fakebin=$(mktemp -d)
+		trap '\''rm -rf "$home" "$bin" "$fakebin"'\'' EXIT
+		printf "#!/bin/sh\ncase \"\$*\" in\n\"pm bin -g\") echo \"%s\" ;;\n*) echo stub-bun ;;\nesac\n" "$fakebin" >"$bin/bun"
+		chmod +x "$bin/bun"
+		printf "#!/bin/sh\necho 3.8.55\n" >"$fakebin/omniroute"
+		chmod +x "$fakebin/omniroute"
+		export HOME="$home" DRY_RUN=false PATH="$bin:/usr/bin:/bin"
+		source "$1/cli.sh"
+		install_npm_tool() { echo NPM_INSTALL_ATTEMPTED; }
+		install_omniroute
+		[ -L "$home/.local/bin/omniroute" ]
+		[ "$(readlink "$home/.local/bin/omniroute")" = "$fakebin/omniroute" ]
+		command -v omniroute >/dev/null
+	' _ "$REPO_ROOT"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"NPM_INSTALL_ATTEMPTED"* ]]
+}
+
 @test "generate_omniroute_configs requires explicit opt-in and never auto-exports" {
 	run bash -c '
 		set -e
