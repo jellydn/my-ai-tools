@@ -89,7 +89,7 @@ On the cloud VM `bats` is preinstalled — run `bats tests/` directly.
 - MCP servers come from the central registry `configs/mcp-registry.json`. Prefer it over the legacy fallback.
 - Configs are validated with `jq` before install; failures warn but don't block (unless you decline the prompt).
 - `safe_copy_dir()` (lib/common.sh) auto-excludes `node_modules`, `cache`, `*.sqlite`, etc.
-- The `## Token Efficiency` section in `configs/**/AGENTS.md` and `configs/**/GEMINI.md` is generated from `configs/token-efficiency.md`, and the `## Experiment Workspaces` section in those profiles, `configs/claude/CLAUDE.md`, and the root `AGENTS.md`/`GEMINI.md` is generated from `configs/experiment-workspaces.md`. The `## Test-writing guidance` section in those profiles, `configs/claude/CLAUDE.md`, and the root `AGENTS.md` is generated from `configs/test-writing-guidance.md`. Edit the canonical file and run `./scripts/sync-token-efficiency.sh` — the profiles stay standalone on purpose, since eager `@file.md` imports cost tokens every session.
+- The `## Token Efficiency` section in `configs/**/AGENTS.md` and `configs/**/GEMINI.md` is generated from `configs/token-efficiency.md`, and the `## Experiment Workspaces` section in those profiles, `configs/claude/CLAUDE.md`, and the root `AGENTS.md`/`GEMINI.md` is generated from `configs/experiment-workspaces.md`. The `## Test-writing guidance` section in those profiles, `configs/claude/CLAUDE.md`, and the root `AGENTS.md` is generated from `configs/test-writing-guidance.md`, and the `## Unrelated Bugs` section in the same files is generated from `configs/unrelated-bugs.md`. Edit the canonical file and run `./scripts/sync-token-efficiency.sh` — the profiles stay standalone on purpose, since eager `@file.md` imports cost tokens every session.
 - Backups go to `$HOME/ai-tools-backup-{timestamp}`; last 5 are kept.
 - Gemini CLI is deprecated for Google One/unpaid tiers (June 18, 2026 cutoff). Migrate to Antigravity CLI.
 
@@ -107,3 +107,11 @@ On the cloud VM `bats` is preinstalled — run `bats tests/` directly.
 - Worktrees and fresh experiments use date-prefixed names under `$TRY_PATH` (default: `~/src/tries`). A clone with a custom name uses that name without a date prefix; an unnamed clone uses `YYYY-MM-DD-<user>-<repo>`. Use the printed path in later commands; directory changes apply only to the invoking shell.
 - `try .` worktrees and `try clone` of a pull request URL start on a detached HEAD. Run `git switch -c <branch>` in the experiment directory before you commit.
 - Keep experiments under the tries directory instead of ad hoc `/tmp` folders. When `try` is unavailable or unsuitable, use `git worktree add -b <branch> <path>` for a repository with a commit, `git clone <url> <path>` for an external repository, or `mkdir` for a fresh experiment.
+
+## Unrelated Bugs
+
+- If you find a bug that is not related to the current change, do not stop to fix it.
+- Tell me about it in one line.
+- Open a GitHub issue with `gh issue create --label agent-found`. Include the file path, the symptom, and how to reproduce it.
+- If the `agent-found` label does not exist, create it first with `gh label create agent-found --description "Bug found by an agent during unrelated work"`.
+- If you cannot create the issue, list the bug in your final message.

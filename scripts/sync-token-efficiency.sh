@@ -6,6 +6,8 @@
 #     profiles, configs/claude/CLAUDE.md, and the repository AGENTS.md/GEMINI.md
 #   - "## Test-writing guidance" from configs/test-writing-guidance.md in those
 #     profiles, configs/claude/CLAUDE.md, and the repository AGENTS.md
+#   - "## Unrelated Bugs" from configs/unrelated-bugs.md in the same files as
+#     "## Test-writing guidance"
 #
 # These profiles are deliberately standalone — eager `@file.md` imports cost
 # tokens in every session — so the sections are duplicated on purpose and
@@ -76,6 +78,8 @@ sync_section configs/token-efficiency.md "## Token Efficiency" "${profiles[@]}"
 sync_section configs/experiment-workspaces.md "## Experiment Workspaces" "${profiles[@]}" \
 	"$REPO_ROOT/configs/claude/CLAUDE.md" "$REPO_ROOT/AGENTS.md" "$REPO_ROOT/GEMINI.md"
 sync_section configs/test-writing-guidance.md "## Test-writing guidance" "${profiles[@]}" \
+	"$REPO_ROOT/configs/claude/CLAUDE.md" "$REPO_ROOT/AGENTS.md"
+sync_section configs/unrelated-bugs.md "## Unrelated Bugs" "${profiles[@]}" \
 	"$REPO_ROOT/configs/claude/CLAUDE.md" "$REPO_ROOT/AGENTS.md"
 
 if [ ${#stale[@]} -eq 0 ]; then

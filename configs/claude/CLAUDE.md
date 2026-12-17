@@ -10,7 +10,7 @@ Use judgment. These instructions define outcomes, not a mandatory workflow.
 
 - Define observable done conditions from the request, including the checks needed to confirm them.
 - Continue through implementation and verification when the next step needs no user decision. Give status updates without stopping to offer to continue.
-- Ask when blocked by a material decision, or before destructive actions or changes to shared or external state unless the user has authorized that action. Keep permission checks enabled.
+- Ask when blocked by a material decision, or before destructive actions or changes to shared or external state unless the user has authorized that action. Keep permission checks enabled. Opening an `agent-found` issue for an unrelated bug is pre-authorized (see Unrelated Bugs).
 - Treat mid-run follow-ups as updates to the active task. Preserve unfinished work unless the user changes or cancels it.
 - For long, multi-step work, keep progress and remaining checks in the existing plan or handoff file. Do not create a second checklist when one already exists.
 - End with any user action needed, the outcome, verification results, and limits. For research, mark what you could not confirm and where you looked.
@@ -131,3 +131,11 @@ Don't assume tradeoffs. Challenge constraints:
 - Worktrees and fresh experiments use date-prefixed names under `$TRY_PATH` (default: `~/src/tries`). A clone with a custom name uses that name without a date prefix; an unnamed clone uses `YYYY-MM-DD-<user>-<repo>`. Use the printed path in later commands; directory changes apply only to the invoking shell.
 - `try .` worktrees and `try clone` of a pull request URL start on a detached HEAD. Run `git switch -c <branch>` in the experiment directory before you commit.
 - Keep experiments under the tries directory instead of ad hoc `/tmp` folders. When `try` is unavailable or unsuitable, use `git worktree add -b <branch> <path>` for a repository with a commit, `git clone <url> <path>` for an external repository, or `mkdir` for a fresh experiment.
+
+## Unrelated Bugs
+
+- If you find a bug that is not related to the current change, do not stop to fix it.
+- Tell me about it in one line.
+- Open a GitHub issue with `gh issue create --label agent-found`. Include the file path, the symptom, and how to reproduce it.
+- If the `agent-found` label does not exist, create it first with `gh label create agent-found --description "Bug found by an agent during unrelated work"`.
+- If you cannot create the issue, list the bug in your final message.

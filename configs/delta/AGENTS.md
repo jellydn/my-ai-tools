@@ -74,3 +74,11 @@ tmux capture-pane -p -t "$SESSION" -S -20  # check output
 - Worktrees and fresh experiments use date-prefixed names under `$TRY_PATH` (default: `~/src/tries`). A clone with a custom name uses that name without a date prefix; an unnamed clone uses `YYYY-MM-DD-<user>-<repo>`. Use the printed path in later commands; directory changes apply only to the invoking shell.
 - `try .` worktrees and `try clone` of a pull request URL start on a detached HEAD. Run `git switch -c <branch>` in the experiment directory before you commit.
 - Keep experiments under the tries directory instead of ad hoc `/tmp` folders. When `try` is unavailable or unsuitable, use `git worktree add -b <branch> <path>` for a repository with a commit, `git clone <url> <path>` for an external repository, or `mkdir` for a fresh experiment.
+
+## Unrelated Bugs
+
+- If you find a bug that is not related to the current change, do not stop to fix it.
+- Tell me about it in one line.
+- Open a GitHub issue with `gh issue create --label agent-found`. Include the file path, the symptom, and how to reproduce it.
+- If the `agent-found` label does not exist, create it first with `gh label create agent-found --description "Bug found by an agent during unrelated work"`.
+- If you cannot create the issue, list the bug in your final message.
