@@ -61,5 +61,10 @@ configs/cline/providers.json
 # OpenMausBot roster export: personas, project paths, and account emails
 configs/openmausbot/*.json
 configs/openmausbot/bots/
+# OmniRoute export: provider credentials (OAuth/API keys) encrypted at rest,
+# plus the STORAGE_ENCRYPTION_KEY in .env that decrypts them. Never commit.
+configs/omniroute/storage.sqlite
+configs/omniroute/backup-info.json
+configs/omniroute/.env
 /.pi-subagents/artifacts
 /.pi
