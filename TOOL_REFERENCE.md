@@ -1312,6 +1312,7 @@ Custom Amp agent modes live in [`configs/amp/plugins/`](configs/amp/plugins/) an
 | `opus-5-mode.ts`         | `opus-5`          | `anthropic/claude-opus-5`          | Opus 5 with configurable reasoning   |
 | `plannotator.ts`         | —                 | —                                  | Manual code review, file annotation, and last-answer annotation. Amp has no plan hook. |
 | `orca-agent-status.ts`   | —                 | —                                  | Orca agent status integration        |
+| `external-provider.ts`   | —                 | —                                  | External model delegation (OpenRouter/Cline) via `external_ask`, `external_code_review`, `external_implement` tools |
 
 The [`my-ai-tools-skills`](configs/amp/plugins/my-ai-tools-skills/) directory plugin also bundles every repository
 skill for personal Amp installation. Amp exposes them with qualified names such as
