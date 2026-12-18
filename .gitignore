@@ -68,3 +68,5 @@ configs/omniroute/backup-info.json
 configs/omniroute/.env
 /.pi-subagents/artifacts
 /.pi
+/.codex/skills/babysit-pr
+.vercel
