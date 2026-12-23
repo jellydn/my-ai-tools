@@ -74,8 +74,10 @@ run_survey() {
 	local src="$FAKE_HOME/src" node="$FAKE_HOME/.local/share/mise/installs/node"
 	mkdir -p "$src/app/.git"
 	fill "$src/app/node_modules" 2048
-	fill "$src/app/packages/a/node_modules" 300
-	fill "$src/app/packages/b/node_modules" 200
+	# The small folders sum to more than the listed one; the summary still comes last.
+	fill "$src/app/packages/a/node_modules" 900
+	fill "$src/app/packages/b/node_modules" 900
+	fill "$src/app/packages/c/node_modules" 900
 	fill "$node/26.15.1" 64
 	ln -s 26.15.1 "$node/lts"
 	fill "$FAKE_HOME/Library/Caches/big" 4096
@@ -85,7 +87,7 @@ run_survey() {
 	[ "$status" -eq 0 ]
 	run awk -F'\t' '$1 == "build" {print $3 "\t" $4}' <<<"$output"
 	[ "${lines[0]#*$'\t'}" = "$src/app/node_modules" ]
-	[ "${lines[1]}" = $'2 folders under 1 MB, not listed\t-' ]
+	[ "${lines[1]}" = $'3 folders under 1 MB, not listed\t-' ]
 	[ "${#lines[@]}" -eq 2 ]
 	run_survey --min-mb 1
 	run awk -F'\t' '$1 == "node" {print $4}' <<<"$output"

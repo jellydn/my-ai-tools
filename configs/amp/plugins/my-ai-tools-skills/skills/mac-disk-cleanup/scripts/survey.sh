@@ -26,7 +26,8 @@ Rows: section<TAB>size_kb<TAB>detail<TAB>path
           (named in a running command, such as postgres -D), and compile caches
   docker  docker system df (detail holds Docker's own sizes)
   node    installed mise Node versions (alias symlinks skipped)
-  home    with --home: the 25 largest entries in $HOME
+  home    with --home: the 25 largest entries in $HOME, without ~/Library and
+          the ROOTs (the build section measures the ROOTs)
   build   build output; detail is the last Git activity date (UTC)
 
 Sizes come from du. On APFS, du counts cloned files in full, so node_modules
@@ -168,7 +169,7 @@ if $with_home; then
 	done | by_size | head -n 25 || true
 fi
 
-for root in "${roots[@]}"; do
+build=$(for root in "${roots[@]}"; do
 	[ -d "$root" ] || continue
 	find "$root" -maxdepth 6 -type d \( -name .git -prune -o \
 		\( -name node_modules -o -name target -o -name .venv \) -prune -print \) 2>/dev/null || true
@@ -185,8 +186,10 @@ done | sort -u | while IFS= read -r d; do
 		continue
 	fi
 	row build "$kb" "$(last_used "$parent")" "$d"
-done | awk -F'\t' -v min="$min_mb" '
-	$1 == "small" { n++; s += $2; next }
-	{ print }
+done)
+awk -F'\t' '$1 != "small" && NF' <<<"$build" | by_size
+# The summary goes after the sorted rows, so it is always the last build row.
+awk -F'\t' -v min="$min_mb" '
+	$1 == "small" { n++; s += $2 }
 	END { if (n) printf "build\t%d\t%d folders under %d MB, not listed\t-\n", s, n, min }
-' | by_size
+' <<<"$build"
