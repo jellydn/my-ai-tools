@@ -26,6 +26,7 @@ const SKILLS = [
 	"implement-spec",
 	"implementation-logger",
 	"llm-wiki",
+	"mac-disk-cleanup",
 	"orchestrating-fusion",
 	"pickup",
 	"plannotator-setup-goal",

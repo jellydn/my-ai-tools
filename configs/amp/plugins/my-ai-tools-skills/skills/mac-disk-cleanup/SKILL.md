@@ -1,0 +1,176 @@
+---
+name: mac-disk-cleanup
+description: "Free Mac disk space in two phases: clear rebuildable caches without asking, then propose larger deletions for approval. Report the space freed."
+version: 1.0.0
+author: my-ai-tools
+license: MIT
+compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
+hint: Use when a Mac (for example acx-mac or m1-mac) is low on disk space, or the user asks to clean up caches, build output, or old checkouts.
+user-invocable: true
+metadata:
+  audience: all
+  workflow: maintenance
+  related_skills: [tmux]
+---
+
+# Mac Disk Cleanup
+
+Free disk space on a developer Mac without breaking live work. Phase 1 clears caches that tools rebuild by themselves. Phase 2 lists larger items with their sizes and deletes only what the user approves.
+
+Run every command on the Mac itself (a runner, a satellite, or the user's shell). The examples use acx-mac and m1-mac, but nothing here is specific to them.
+
+## Rules
+
+- **Never stop, kill, or restart a process.** If something is in use, skip it and say so.
+- **Check before each delete.** Use `lsof` and `ps` to confirm that no process uses the folder. Other agents or threads may be building on the same Mac.
+- **Phase 1 needs no approval. Phase 2 always does.** When unsure which phase an item is in, treat it as Phase 2.
+- **Measure before and after** with `df`, and report the difference.
+- Do not use `sudo`. Do not touch system folders, `~/Library/Containers`, Mail, Photos, or iCloud data.
+
+## Step 1: Measure
+
+```bash
+df -h / /System/Volumes/Data
+df -k /System/Volumes/Data | awk 'NR==2 {print $4}'   # free KB, record as the baseline
+
+for d in ~/.npm/_cacache ~/.npm/_npx ~/Library/pnpm ~/.local/share/pnpm ~/Library/Caches/pnpm \
+  ~/.bun/install/cache ~/Library/Caches/Yarn ~/.yarn/berry/cache ~/Library/Caches/Homebrew \
+  ~/Library/Caches/pip ~/.cache/uv ~/Library/Caches/uv ~/.cargo/registry ~/.cargo/git \
+  ~/Library/Developer/Xcode/DerivedData ~/Library/Developer/CoreSimulator \
+  ~/Library/Caches/ms-playwright ~/.cache/huggingface ~/.android/avd ~/.local/share/mise/installs; do
+  [ -e "$d" ] && du -sh "$d" 2>/dev/null
+done
+docker system df 2>/dev/null
+du -sh "$TMPDIR"
+```
+
+Then find the large folders in the home directory:
+
+```bash
+du -sh ~/* ~/.[!.]* 2>/dev/null | sort -rh | head -25
+du -d1 -h ~/src ~/Projects ~/.local ~/.cache "$HOME/Library/Application Support" 2>/dev/null | sort -rh | head -30
+```
+
+If the user has FolderLens, it can find build output fast. Its headless mode writes a tree and a screenshot:
+
+```bash
+/Applications/FolderLens.app/Contents/MacOS/FolderLens --scene aggressive --size 520x1400 \
+  --tree /tmp/folderlens-tree.json --snap /tmp/folderlens.png
+```
+
+Full paths and sizes are in `~/Library/Application Support/FolderLens/sizes.tsv`. **FolderLens sizes can be stale**: confirm each one with `du -sh` before you propose it.
+
+Before Phase 1, record which tools are busy:
+
+```bash
+ps -axo pid,etime,args | rg -i 'cargo|rustc|pnpm|npm|bun|yarn|brew|uv |pip|docker|postgres|node' | rg -v 'rg -i'
+```
+
+## Step 2: Phase 1, rebuildable caches (no approval)
+
+Run each command separately, so that one failure does not stop the others. Skip a tool that is not installed.
+
+```bash
+npm cache clean --force           # clears only ~/.npm/_cacache
+brew cleanup -s --prune=all
+pip3 cache purge
+uv cache clean
+bun pm cache rm
+yarn cache clean
+docker builder prune -f
+docker image prune -f             # dangling images only
+xcrun simctl delete unavailable
+rm -rf ~/Library/Developer/Xcode/DerivedData/*
+```
+
+**pnpm:** each pnpm version prunes only its own store. Find the active store, then prune each store with the matching version:
+
+```bash
+pnpm store path
+pnpm store prune
+pnpm store prune --store-dir ~/.local/share/pnpm/store/v10    # if it exists
+npx -y pnpm@10 store prune --store-dir ~/Library/pnpm/store/v10   # v10 stores need pnpm 10
+```
+
+Under mise, plain `pnpm` can fail because the active Node has no pnpm. Use `mise exec pnpm@<version> -- pnpm store prune`.
+
+**cargo:** delete only the extracted sources and checkouts. Cargo downloads them again when needed. Skip this step if `cargo` or `rustc` is running.
+
+```bash
+pgrep -fl 'cargo|rustc' || rm -rf ~/.cargo/registry/src ~/.cargo/git/checkouts
+```
+
+**Unused npx packages:** `npm cache clean` does not touch `~/.npm/_npx`, which can hold gigabytes. Keep every entry that a running process uses (MCP servers often run from it):
+
+```bash
+in_use=$(ps axo args | rg -o '_npx/[0-9a-f]+' | sort -u)
+for d in ~/.npm/_npx/*; do
+  h=$(basename "$d")
+  echo "$in_use" | rg -q "$h" && { echo "keep $h"; continue; }
+  lsof +D "$d" >/dev/null 2>&1 && { echo "keep $h (open files)"; continue; }
+  rm -rf "$d"
+done
+```
+
+**Stale temp folders in `$TMPDIR`:** delete test leftovers older than 3 days, such as `acx-*`, plus `node-compile-cache` and `tsx-cache*`. Skip folders that a process has open or that a running Postgres uses as its data folder (for example live `acx-pgtest.*`). Do not touch VM files such as smolvm guest RAM files.
+
+```bash
+cd "$TMPDIR" || exit
+live=$( { lsof +D "$PWD" 2>/dev/null | awk 'NR>1 {print $NF}'; ps axo args | rg -o -- '-D \S+' | cut -c4-; } | sort -u)
+find . -maxdepth 1 -mindepth 1 -name 'acx-*' -mtime +3 | while read -r d; do
+  echo "$live" | rg -qF "${d#./}" && { echo "skip in use: $d"; continue; }
+  rm -rf "$d"
+done
+rm -rf node-compile-cache tsx-cache*
+```
+
+Measure free space again and report the Phase 1 result before you continue.
+
+## Step 3: Phase 2, larger items (ask first)
+
+Collect candidates, confirm each size with `du -sh`, and show the user one table: path, size, last used, and the risk of deleting it. Delete only the rows the user approves. Check each approved item again with `lsof` and `ps` immediately before you delete it.
+
+| Item | How to find it | Check before deleting |
+| --- | --- | --- |
+| Rust `target/` in projects not used in the last day | FolderLens `sizes.tsv` paths ending in `/target`, or `fd -HI -t d '^target$' ~/src ~/Projects` | Folder has `CACHEDIR.TAG` or a sibling `Cargo.toml`; `lsof +D` shows no user; no `cargo` process uses it as its cwd or `--target-dir`. The next build is a full rebuild. |
+| `node_modules` and `.venv` in idle projects | `fd -HI -t d '^(node_modules\|\.venv)$' --max-depth 4 ~/src ~/Projects` | No dev server runs from the project. Judge "idle" by the Git `index`, `HEAD`, and `logs/HEAD` times and by source file times, not by the folder time. |
+| Old mise Node versions | `mise ls node` | No `mise.toml`, `.tool-versions`, `.nvmrc`, or `.node-version` pins it, and no process runs from it. Remove with `mise uninstall node@<version>`. |
+| Old checkouts in `~/src/tries` | `du -sh ~/src/tries/* \| sort -rh` | See [Old checkouts](#old-checkouts). |
+| Playwright browsers | `~/Library/Caches/ms-playwright` | No test run is active. |
+| Docker unused volumes and tagged images | `docker system df -v` | Volumes can hold database data. List them by name and ask about each one. |
+| Hugging Face models | `~/.cache/huggingface` | Large and slow to download again. |
+| VM images and Android AVDs (example: the `acx-pixel7` emulator image, 13 GB on acx-mac) | smolvm folders, `~/.android/avd` (`emulator -list-avds`) | No VM or emulator is running (`pgrep -fl 'qemu\|emulator'`). The AVD must be created again, and its emulator data is lost. |
+| Large app data (example: Kiri app data, 9.9 GB on acx-mac) | `~/Library/Application Support/*` | The app is not running (`pgrep -fl <app>`). Ask what the data holds; app data can be the user's only copy, so prefer clearing it in the app. |
+
+### Old checkouts
+
+In a checkout, most of the space is usually source and Git data, so deleting only its build output frees little. Before you delete a whole checkout:
+
+1. Check for commits that are not on a remote: `git log --branches --not --remotes --oneline`. If any exist, do not delete the checkout; tell the user.
+2. Check for local-only work: `git status --porcelain` and `git stash list`.
+3. Back up local-only work to `~/Backups/tries-cleanup-<YYYY-MM-DD>/<checkout>/`: untracked files and scripts, the diff of tracked changes (`git diff HEAD > changes.patch`), and each stash (`git stash show -p stash@{N} > stash-N.patch`).
+4. Confirm that no process uses it (`lsof +D`, `ps`), then delete it.
+
+## Step 4: Report
+
+Report:
+
+- Free space before and after, from `df` (state GiB, because `df -h` uses binary units and FolderLens uses decimal GB).
+- What each step freed, as a short table.
+- What you skipped and why (in use, recent, pinned).
+- Where backups are.
+- What still needs a decision, with sizes.
+
+## Pitfalls
+
+- **Frequent cleanups make Phase 1 small.** The large wins are usually Rust `target/` folders (99 GiB on m1-mac in one run), old toolchains, and old checkouts.
+- **macOS protects some folders.** `du` cannot read Containers, Group Containers, Mail, Photos, or system data without Full Disk Access for the terminal. On acx-mac about 200 GB in use could not be measured. Tell the user to grant Full Disk Access or to check System Settings > General > Storage.
+- **`du` and `df` disagree.** APFS clones and local Time Machine snapshots mean that deleting 99 GiB can free less (86 GiB in one run). Report the `df` number.
+- **Free space moves on its own.** Other work on the Mac writes to disk while you clean. Measure right before and right after each step.
+- **`ps | grep` matches itself.** Filter out the search command (`rg -v 'rg |bash -c'`), or use `pgrep`.
+- **`fd` skips gitignored folders by default.** Use `fd -HI`, or build output measures as 0.
+- **Folder modified times are a poor "last used" signal.** Use Git metadata and source file times.
+- **`lsof +D` is slow on large `node_modules` trees.** Run it per folder, and expect a long delete loop.
+- **Cargo caches can come back in minutes** when another build is running, even if `pgrep` found nothing a moment earlier.
+- **Some tools are missing.** A Mac without Xcode has no `xcrun simctl`; skip the step.
+- **macOS shell differences:** BSD tools differ from GNU tools (for example, `head -0` fails). Prefer simple, portable flags.
