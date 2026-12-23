@@ -165,6 +165,7 @@ Report:
 - **Frequent cleanups make Phase 1 small.** The large wins are usually Rust `target/` folders (99 GiB on m1-mac in one run), old toolchains, and old checkouts.
 - **macOS protects some folders.** `du` cannot read Containers, Group Containers, Mail, Photos, or system data without Full Disk Access for the terminal. On acx-mac about 200 GB in use could not be measured. Tell the user to grant Full Disk Access or to check System Settings > General > Storage.
 - **`du` and `df` disagree.** APFS clones and local Time Machine snapshots mean that deleting 99 GiB can free less (86 GiB in one run). Report the `df` number.
+- **Docker prunes free space inside a VM, not on macOS.** Docker on macOS runs in a VM (Docker Desktop, OrbStack, Colima, Kiri, and others). Pruning images, volumes, and build cache frees space only inside the VM disk image. If the image does not support discard (TRIM), macOS free space barely changes: on m1-mac, pruning 19 GB in the Kiri `data.img` (24 GiB) gave 1 GiB. Docker reuses that space, but to return it to macOS, the VM must stop and its disk image must be compacted. Ask the user before you do that. Report the `df` change, not the prune total.
 - **Free space moves on its own.** Other work on the Mac writes to disk while you clean. Measure right before and right after each step.
 - **`ps | grep` matches itself.** Filter out the search command (`rg -v 'rg |bash -c'`), or use `pgrep`.
 - **`fd` skips gitignored folders by default.** Use `fd -HI`, or build output measures as 0.
