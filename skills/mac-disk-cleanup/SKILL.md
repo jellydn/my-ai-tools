@@ -29,27 +29,26 @@ Run every command on the Mac itself (a runner, a satellite, or the user's shell)
 
 ## Step 1: Measure
 
-```bash
-df -h / /System/Volumes/Data
-df -k /System/Volumes/Data | awk 'NR==2 {print $4}'   # free KB, record as the baseline
-
-for d in ~/.npm/_cacache ~/.npm/_npx ~/Library/pnpm ~/.local/share/pnpm ~/Library/Caches/pnpm \
-  ~/.bun/install/cache ~/Library/Caches/Yarn ~/.yarn/berry/cache ~/Library/Caches/Homebrew \
-  ~/Library/Caches/pip ~/.cache/uv ~/Library/Caches/uv ~/.cargo/registry ~/.cargo/git \
-  ~/Library/Developer/Xcode/DerivedData ~/Library/Developer/CoreSimulator \
-  ~/Library/Caches/ms-playwright ~/.cache/huggingface ~/.android/avd ~/.local/share/mise/installs; do
-  [ -e "$d" ] && du -sh "$d" 2>/dev/null
-done
-docker system df 2>/dev/null
-du -sh "$TMPDIR"
-```
-
-Then find the large folders in the home directory:
+Run the read-only survey script from this skill on the Mac. If the skill is not installed there, copy `scripts/survey.sh` to the Mac first.
 
 ```bash
-du -sh ~/* ~/.[!.]* 2>/dev/null | sort -rh | head -25
-du -d1 -h ~/src ~/Projects ~/.local ~/.cache "$HOME/Library/Application Support" 2>/dev/null | sort -rh | head -30
+bash scripts/survey.sh > /tmp/disk-survey-before.tsv      # roots default to ~/src ~/Projects
+bash scripts/survey.sh ~/src ~/Projects ~/work > /tmp/disk-survey-before.tsv   # other roots
 ```
+
+It deletes nothing. Each row is `section<TAB>size_kb<TAB>detail<TAB>path`. The sections always come in the same order, and the rows are sorted by size and then path, so two runs on an unchanged disk give the same output. Compare two runs with `diff`.
+
+| Section | Rows |
+| --- | --- |
+| `free` | Free KB on the data volume. Record it as the baseline. |
+| `cache` | Rebuildable caches, which are the Phase 1 candidates. |
+| `tmp` | Stale `acx-*` folders (more than 3 days old) and compile caches in `$TMPDIR`. |
+| `docker` | `docker system df`. The detail column holds Docker's own sizes. |
+| `node` | Installed mise Node versions. |
+| `home` | The 25 largest entries in the home folder. |
+| `build` | Cargo `target/`, `node_modules`, and `.venv` folders. The detail column holds the last Git activity date (UTC), found from the checkout's Git `index`, `HEAD`, and `logs/HEAD`, and from worktrees too. |
+
+The script does not check whether folders are in use. Do that with `lsof` and `ps` before each delete. It cannot measure folders that macOS protects without Full Disk Access.
 
 If the user has FolderLens, it can find build output fast. Its headless mode writes a tree and a screenshot:
 
@@ -124,11 +123,11 @@ done
 rm -rf node-compile-cache tsx-cache*
 ```
 
-Measure free space again and report the Phase 1 result before you continue.
+Run the survey again and report the Phase 1 result before you continue.
 
 ## Step 3: Phase 2, larger items (ask first)
 
-Collect candidates, confirm each size with `du -sh`, and show the user one table: path, size, last used, and the risk of deleting it. Delete only the rows the user approves. Check each approved item again with `lsof` and `ps` immediately before you delete it.
+Take the candidates from the survey's `build`, `node`, `docker`, and `home` rows, confirm each size with `du -sh`, and show the user one table: path, size, last used, and the risk of deleting it. Delete only the rows the user approves. Check each approved item again with `lsof` and `ps` immediately before you delete it.
 
 | Item | How to find it | Check before deleting |
 | --- | --- | --- |
@@ -155,7 +154,7 @@ In a checkout, most of the space is usually source and Git data, so deleting onl
 
 Report:
 
-- Free space before and after, from `df` (state GiB, because `df -h` uses binary units and FolderLens uses decimal GB).
+- Free space before and after, from the survey's `free` row or `df` (state GiB, because `df -h` uses binary units and FolderLens uses decimal GB).
 - What each step freed, as a short table.
 - What you skipped and why (in use, recent, pinned).
 - Where backups are.
