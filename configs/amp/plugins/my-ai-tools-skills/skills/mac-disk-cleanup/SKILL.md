@@ -34,7 +34,10 @@ Run the read-only survey script from this skill on the Mac. If the skill is not 
 ```bash
 bash scripts/survey.sh > /tmp/disk-survey-before.tsv      # roots default to ~/src ~/Projects
 bash scripts/survey.sh ~/src ~/Projects ~/work > /tmp/disk-survey-before.tsv   # other roots
+bash scripts/survey.sh --home --min-mb 200 > /tmp/disk-survey-before.tsv      # options
 ```
+
+On m1-mac a run without the home section took about 50 seconds. `--home` also measures every home folder, which added about 3 minutes there, so add it only when the other sections do not explain the used space. `--min-mb N` sets the smallest build folder to list (default 50 MB). The smaller folders are summed into one row.
 
 It deletes nothing. Each row is `section<TAB>size_kb<TAB>detail<TAB>path`. The sections always come in the same order, and the rows are sorted by size and then path, so two runs on an unchanged disk give the same output. Compare two runs with `diff`.
 
@@ -42,13 +45,15 @@ It deletes nothing. Each row is `section<TAB>size_kb<TAB>detail<TAB>path`. The s
 | --- | --- |
 | `free` | Free KB on the data volume. Record it as the baseline. |
 | `cache` | Rebuildable caches, which are the Phase 1 candidates. |
-| `tmp` | Stale `acx-*` folders (more than 3 days old) and compile caches in `$TMPDIR`. |
+| `tmp` | `acx-*` folders more than 3 days old, in two rows: stale, and in use (the folder name appears in a running command, such as a `postgres -D` data folder). Also compile caches in `$TMPDIR`. |
 | `docker` | `docker system df`. The detail column holds Docker's own sizes. |
-| `node` | Installed mise Node versions. |
-| `home` | The 25 largest entries in the home folder. |
+| `node` | Installed mise Node versions. Alias symlinks such as `lts` are skipped. |
+| `home` | Only with `--home`: the 25 largest entries in the home folder, without `~/Library` and the build roots. |
 | `build` | Cargo `target/`, `node_modules`, and `.venv` folders. The detail column holds the last Git activity date (UTC), found from the checkout's Git `index`, `HEAD`, and `logs/HEAD`, and from worktrees too. |
 
-The script does not check whether folders are in use. Do that with `lsof` and `ps` before each delete. It cannot measure folders that macOS protects without Full Disk Access.
+**`node_modules` sizes are upper bounds on APFS.** `du` counts cloned files in full, and pnpm clones files from its store, so on m1-mac a 40 GiB `node_modules` total freed only 1 to 2 GiB. Report the `df` change.
+
+Apart from the `tmp` rows, the script does not check whether folders are in use. Do that with `lsof` and `ps` before each delete. `lsof +D` misses the data folders of running servers such as Postgres; `ps axo args` shows them. It cannot measure folders that macOS protects without Full Disk Access.
 
 If the user has FolderLens, it can find build output fast. Its headless mode writes a tree and a screenshot:
 

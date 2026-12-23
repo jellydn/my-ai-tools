@@ -5,7 +5,11 @@ setup() {
 	SURVEY="$REPO_ROOT/skills/mac-disk-cleanup/scripts/survey.sh"
 	FAKE_HOME="$BATS_TEST_TMPDIR/home"
 	FAKE_TMP="$BATS_TEST_TMPDIR/tmp"
-	mkdir -p "$FAKE_HOME" "$FAKE_TMP"
+	FAKE_BIN="$BATS_TEST_TMPDIR/bin"
+	mkdir -p "$FAKE_HOME" "$FAKE_TMP" "$FAKE_BIN"
+	# The survey reads running commands from ps; tests control that list.
+	printf '#!/bin/sh\nprintf "%%s\\n" "${FAKE_PS:-}"\n' >"$FAKE_BIN/ps"
+	chmod +x "$FAKE_BIN/ps"
 }
 
 fill() {
@@ -14,7 +18,7 @@ fill() {
 }
 
 run_survey() {
-	run env HOME="$FAKE_HOME" TMPDIR="$FAKE_TMP" PATH="/usr/bin:/bin" "$SURVEY" "$@"
+	run env HOME="$FAKE_HOME" TMPDIR="$FAKE_TMP" PATH="$FAKE_BIN:/usr/bin:/bin" "$SURVEY" "$@"
 }
 
 @test "survey dates build output by Git activity, follows worktrees, and skips non-Cargo targets" {
@@ -30,7 +34,7 @@ run_survey() {
 	touch -d '2026-03-04T10:00:00Z' "$src/app/.git/index"
 	touch -d '2026-05-06T10:00:00Z' "$FAKE_HOME/gitdirs/wt/HEAD"
 
-	run_survey
+	run_survey --min-mb 0
 	[ "$status" -eq 0 ]
 	run awk -F'\t' '$1 == "build" {print $3 "\t" $4}' <<<"$output"
 	[ "$output" = "$(printf '%s\t%s\n' \
@@ -40,6 +44,9 @@ run_survey() {
 }
 
 @test "survey is read-only, counts only stale acx folders, and repeats its output" {
+	export FAKE_PS="postgres -D $FAKE_TMP/acx-pgtest.Ab12"
+	fill "$FAKE_TMP/acx-pgtest.Ab12" 16
+	touch -d '10 days ago' "$FAKE_TMP/acx-pgtest.Ab12"
 	fill "$FAKE_TMP/acx-old" 64
 	fill "$FAKE_TMP/acx-new" 64
 	fill "$FAKE_TMP/node-compile-cache" 32
@@ -54,10 +61,43 @@ run_survey() {
 	local first
 	first=$(grep -v $'^free\t' <<<"$output")
 	[[ "$first" == *$'tmp\t'*$'\t1 older than 3 days\t'"$FAKE_TMP/acx-*"* ]]
+	[[ "$first" == *$'tmp\t'*$'\t1 in use\t'"$FAKE_TMP/acx-*"* ]]
 	[[ "$first" == *$'\t-\t'"$FAKE_TMP/node-compile-cache"* ]]
 	[[ "$first" == *$'cache\t'*$'\t-\t'"$FAKE_HOME/.npm/_npx"* ]]
 
 	run_survey
 	[ "$(grep -v $'^free\t' <<<"$output")" = "$first" ]
 	[ "$(find "$FAKE_HOME" "$FAKE_TMP" -printf '%p %s %T@\n' | sort)" = "$before" ]
+}
+
+@test "survey sums small build folders, skips mise alias symlinks, and lists home only with --home" {
+	local src="$FAKE_HOME/src" node="$FAKE_HOME/.local/share/mise/installs/node"
+	mkdir -p "$src/app/.git"
+	fill "$src/app/node_modules" 2048
+	fill "$src/app/packages/a/node_modules" 300
+	fill "$src/app/packages/b/node_modules" 200
+	fill "$node/26.15.1" 64
+	ln -s 26.15.1 "$node/lts"
+	fill "$FAKE_HOME/Library/Caches/big" 4096
+	fill "$FAKE_HOME/Downloads" 128
+
+	run_survey --min-mb 1
+	[ "$status" -eq 0 ]
+	run awk -F'\t' '$1 == "build" {print $3 "\t" $4}' <<<"$output"
+	[ "${lines[0]#*$'\t'}" = "$src/app/node_modules" ]
+	[ "${lines[1]}" = $'2 folders under 1 MB, not listed\t-' ]
+	[ "${#lines[@]}" -eq 2 ]
+	run_survey --min-mb 1
+	run awk -F'\t' '$1 == "node" {print $4}' <<<"$output"
+	[ "$output" = "$node/26.15.1" ]
+	run_survey --min-mb 1
+	run awk -F'\t' '$1 == "home"' <<<"$output"
+	[ -z "$output" ]
+
+	run_survey --home --min-mb 1
+	[ "$status" -eq 0 ]
+	run awk -F'\t' '$1 == "home" {print $4}' <<<"$output"
+	[[ "$output" == *"$FAKE_HOME/Downloads"* ]]
+	[[ "$output" != *"$FAKE_HOME/Library"* ]]
+	[[ "$output" != *"$src"* ]]
 }

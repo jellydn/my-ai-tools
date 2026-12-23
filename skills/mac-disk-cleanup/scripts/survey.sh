@@ -7,26 +7,61 @@
 set -euo pipefail
 export LC_ALL=C
 
-case "${1:-}" in
--h | --help)
+usage() {
 	cat <<'EOF'
-Usage: survey.sh [ROOT...]
+Usage: survey.sh [--home] [--min-mb N] [ROOT...]
 
 Read-only disk survey for mac-disk-cleanup. ROOTs are scanned for Rust
 target/, node_modules, and .venv folders (default: $HOME/src $HOME/Projects).
 
+  --home      also list the 25 largest entries in $HOME (slow: it runs du on
+              the whole home folder). Skips ~/Library and the ROOTs.
+  --min-mb N  list build folders of at least N MB (default 50). Smaller
+              folders are summed into one row.
+
 Rows: section<TAB>size_kb<TAB>detail<TAB>path
   free    free KB on the data volume
   cache   rebuildable caches (Phase 1 candidates)
-  tmp     stale acx-* test folders and compile caches in $TMPDIR
+  tmp     acx-* test folders older than 3 days, split into stale and in use
+          (named in a running command, such as postgres -D), and compile caches
   docker  docker system df (detail holds Docker's own sizes)
-  node    installed mise Node versions
-  home    the 25 largest entries in $HOME
+  node    installed mise Node versions (alias symlinks skipped)
+  home    with --home: the 25 largest entries in $HOME
   build   build output; detail is the last Git activity date (UTC)
+
+Sizes come from du. On APFS, du counts cloned files in full, so node_modules
+sizes (pnpm clones files from its store) are upper bounds: deleting a folder
+can free much less than its row shows. Measure the result with df.
 EOF
-	exit 0
-	;;
-esac
+}
+
+with_home=false
+min_mb=50
+while [ $# -gt 0 ]; do
+	case "$1" in
+	-h | --help)
+		usage
+		exit 0
+		;;
+	--home) with_home=true ;;
+	--min-mb)
+		if [ $# -lt 2 ] || ! [[ "$2" =~ ^[0-9]+$ ]]; then
+			echo "survey.sh: --min-mb needs a whole number of MB" >&2
+			exit 2
+		fi
+		min_mb=$2
+		shift
+		;;
+	-*)
+		echo "survey.sh: unknown option $1" >&2
+		exit 2
+		;;
+	*) break ;;
+	esac
+	shift
+done
+roots=("$@")
+[ "${#roots[@]}" -gt 0 ] || roots=("$HOME/src" "$HOME/Projects")
 
 if stat -c %Y / >/dev/null 2>&1; then
 	mtime() { stat -c %Y "$1"; }
@@ -91,11 +126,23 @@ done | by_size
 
 tmp="${TMPDIR:-/tmp}"
 tmp="${tmp%/}"
-stale=$(find "$tmp" -mindepth 1 -maxdepth 1 -name 'acx-*' -mtime +3 2>/dev/null | sort) || true
-if [ -n "$stale" ]; then
-	kb=$(printf '%s\n' "$stale" | tr '\n' '\0' | xargs -0 du -sk 2>/dev/null | awk '{s += $1} END {print s + 0}') || true
-	row tmp "$kb" "$(printf '%s\n' "$stale" | wc -l | tr -d ' ') older than 3 days" "$tmp/acx-*"
-fi
+# lsof misses data folders of running servers such as postgres -D, so a
+# folder whose name appears in any running command counts as in use.
+commands=$(ps axo args 2>/dev/null) || true
+old=$(find "$tmp" -mindepth 1 -maxdepth 1 -name 'acx-*' -mtime +3 2>/dev/null | sort) || true
+stale=() in_use=()
+while IFS= read -r d; do
+	[ -n "$d" ] || continue
+	if grep -qF -- "$(basename "$d")" <<<"$commands"; then in_use+=("$d"); else stale+=("$d"); fi
+done <<<"$old"
+tmp_row() {
+	local label="$1"
+	shift
+	[ $# -gt 0 ] || return 0
+	row tmp "$( (du -sk "$@" 2>/dev/null || true) | awk '{s += $1} END {print s + 0}')" "$# $label" "$tmp/acx-*"
+}
+tmp_row "older than 3 days" ${stale[@]+"${stale[@]}"}
+tmp_row "in use" ${in_use[@]+"${in_use[@]}"}
 for d in "$tmp"/node-compile-cache "$tmp"/tsx-cache*; do
 	if [ -e "$d" ]; then row tmp "$(size_kb "$d")" - "$d"; fi
 done | by_size
@@ -108,15 +155,19 @@ if command -v docker >/dev/null 2>&1; then
 fi
 
 for d in "$HOME"/.local/share/mise/installs/node/*; do
+	# mise aliases such as lts and latest are symlinks to real versions.
+	[ -L "$d" ] && continue
 	if [ -d "$d" ]; then row node "$(size_kb "$d")" - "$d"; fi
 done | by_size
 
-find "$HOME" -mindepth 1 -maxdepth 1 -print0 2>/dev/null |
-	xargs -0 du -sk 2>/dev/null |
-	awk -F'\t' '{printf "home\t%s\t-\t%s\n", $1, $2}' | by_size | head -n 25 || true
+if $with_home; then
+	find "$HOME" -mindepth 1 -maxdepth 1 -print 2>/dev/null | sort | while IFS= read -r d; do
+		[ "$d" = "$HOME/Library" ] && continue
+		for root in "${roots[@]}"; do [ "$d" = "${root%/}" ] && continue 2; done
+		row home "$(size_kb "$d")" - "$d"
+	done | by_size | head -n 25 || true
+fi
 
-roots=("$@")
-[ "${#roots[@]}" -gt 0 ] || roots=("$HOME/src" "$HOME/Projects")
 for root in "${roots[@]}"; do
 	[ -d "$root" ] || continue
 	find "$root" -maxdepth 6 -type d \( -name .git -prune -o \
@@ -127,5 +178,15 @@ done | sort -u | while IFS= read -r d; do
 	if [ "$(basename "$d")" = target ] && [ ! -f "$d/CACHEDIR.TAG" ] && [ ! -f "$parent/Cargo.toml" ]; then
 		continue
 	fi
-	row build "$(size_kb "$d")" "$(last_used "$parent")" "$d"
-done | by_size
+	kb=$(size_kb "$d")
+	# Nested workspace node_modules are often tiny; keep the list readable.
+	if [ "$kb" -lt $((min_mb * 1024)) ]; then
+		printf 'small\t%s\n' "$kb"
+		continue
+	fi
+	row build "$kb" "$(last_used "$parent")" "$d"
+done | awk -F'\t' -v min="$min_mb" '
+	$1 == "small" { n++; s += $2; next }
+	{ print }
+	END { if (n) printf "build\t%d\t%d folders under %d MB, not listed\t-\n", s, n, min }
+' | by_size
