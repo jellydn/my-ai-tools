@@ -515,7 +515,7 @@ npx skills add jellydn/my-ai-tools --yes --global --agent claude-code
 # Or install interactively (select which skills to install)
 npx skills add jellydn/my-ai-tools --global --agent claude-code
 
-# Available skills: accountable-engineering, prd, ralph, qmd-knowledge, codemap, adr, babysit-pr, handoffs, pickup, pr-review, slop, tdd, code-quality-review, commit-atomic, draft-pull-request, diagnosing-bugs, docs-update, llm-wiki, plannotator-setup-goal, portless-local, security-audit, tmux, visual-pr, blindspot-pass, implementation-logger, quiz-me, spec-interview, capability-experiments, code-review, context-discovery, doc-search, git-context, orchestrating-fusion, fresh-context-review, codebase-wiki, cost-review, implement-spec, pr, retro
+# Available skills: accountable-engineering, prd, ralph, qmd-knowledge, codemap, adr, babysit-pr, handoffs, pickup, pr-review, slop, tdd, code-quality-review, commit-atomic, draft-pull-request, diagnosing-bugs, docs-update, llm-wiki, plannotator-setup-goal, portless-local, security-audit, tmux, visual-pr, blindspot-pass, implementation-logger, quiz-me, spec-interview, capability-experiments, code-review, context-discovery, doc-search, git-context, orchestrating-fusion, fresh-context-review, codebase-wiki, cost-review, implement-spec, pr, retro, mac-disk-cleanup
 # Skills are installed to ~/.agents/skills/ with symlinks in ~/.claude/skills/
 ```
 
@@ -782,6 +782,7 @@ Located in [`configs/claude/agents/`](configs/claude/agents/):
 - `tdd` - Test-Driven Development workflows
 - `code-quality-review` - Extremely strict maintainability and structural code quality reviews
 - `tmux` - Remote control tmux sessions for interactive CLIs (python, node, gdb, etc.)
+- `mac-disk-cleanup` - Free Mac disk space in two phases: rebuildable caches without asking, then approved deletions of build output, toolchains, and old checkouts
 - `visual-pr` - Post a concise visual outline as a GitHub pull request comment without replacing the pull request description
 
 #### Projects Built with AI

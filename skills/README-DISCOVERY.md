@@ -99,6 +99,12 @@ Each name and description comes from the skill's `SKILL.md` frontmatter. **Manua
 | [`retro`](retro/SKILL.md) (manual) | Review a coding session and propose environment changes that prevent repeated agent mistakes. |
 | [`cost-review`](cost-review/SKILL.md) | Analyze AI coding spend across harnesses (Amp, Claude Code, Codex) and attribute cost changes with a five-term decomposition. |
 
+### Machine maintenance
+
+| Skill | Description |
+| --- | --- |
+| [`mac-disk-cleanup`](mac-disk-cleanup/SKILL.md) | Free Mac disk space in two phases: clear rebuildable caches without asking, then propose larger deletions for approval. Report the space freed. |
+
 ## Using These Skills with AI Agents
 
 ### How an agent finds the right skill

@@ -265,6 +265,18 @@
 			"homepage": "https://github.com/jellydn/logpilot"
 		},
 		{
+			"name": "mac-disk-cleanup",
+			"description": "Free disk space on a developer Mac in two phases: clear rebuildable caches without asking, then propose larger deletions such as Rust target folders, idle node_modules, and old checkouts for approval. Never stops processes and reports what was freed.",
+			"version": "1.0.0",
+			"author": {
+				"name": "Dung Huynh Duc",
+				"email": "dung@productsway.com"
+			},
+			"source": "./skills/mac-disk-cleanup",
+			"category": "productivity",
+			"homepage": "https://github.com/jellydn/my-ai-tools"
+		},
+		{
 			"name": "visual-pr",
 			"description": "Posts a concise visual outline as a GitHub pull request comment without replacing the pull request description.",
 			"version": "1.0.0",
