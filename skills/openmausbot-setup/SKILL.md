@@ -70,7 +70,7 @@ bash skills/openmausbot-setup/scripts/setup.sh \
 
 Without `--public-url` and `--tunnel`, the bot runs on this Mac only.
 
-The harness also listens for webhooks on the next port (`--server-port` + 1, so 8800 by default). To run a second bot on the same Mac, pick ports that leave both free.
+The harness also listens for webhooks on the next port (`--server-port` + 1, so 8800 by default). To run a second bot on the same Mac, pick ports that leave both free, set its own `OMB_DATA_DIR` in `.env.local` (otherwise both bots share `~/.openmausbot`), and pass another `--label-prefix` with `--launchd` (otherwise the second install replaces the first one's agents).
 
 ## Step 3: Manual steps
 

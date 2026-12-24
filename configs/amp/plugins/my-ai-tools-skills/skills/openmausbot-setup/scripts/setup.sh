@@ -89,6 +89,8 @@ for port in "$server_port" "$app_port"; do
 done
 [[ -z "$public_url" || "$public_url" =~ ^https?://[^/]+$ ]] || die "--public-url must be an origin such as https://bot.example.com"
 install_dir="${install_dir%/}"
+# launchd needs absolute paths for WorkingDirectory and --justfile.
+[[ "$install_dir" == /* ]] || install_dir="$PWD/$install_dir"
 
 check_tools() {
 	local tool missing=""
@@ -157,14 +159,15 @@ copy_files() {
 
 set_env_key() { # set_env_key <file> <key> <value> - replaces or appends KEY=value
 	local file="$1" key="$2" value="$3" tmp
-	tmp="$(mktemp)"
+	# Write a temp file next to it, then rename: a reader never sees a half-written file.
+	tmp="$(mktemp "$file.XXXXXX")"
 	awk -v k="$key" -v v="$value" '
 		$0 ~ "^"k"=" { print k"="v; done=1; next }
 		{ print }
 		END { if (!done) print k"="v }
 	' "$file" >"$tmp"
-	cat "$tmp" >"$file"
-	rm -f "$tmp"
+	chmod 600 "$tmp"
+	mv -f "$tmp" "$file"
 }
 
 write_env() {
@@ -258,7 +261,7 @@ setup_launchd() {
 	"$with_launchd" || return 0
 	local mise_shims="${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims"
 	local extra="" tool name recipe out entry port agents="$HOME/Library/LaunchAgents" uid
-	for tool in just cloudflared; do
+	for tool in mise just cloudflared; do
 		command -v "$tool" >/dev/null 2>&1 && extra="$extra:$(dirname "$(command -v "$tool")")"
 	done
 	launchd_path="$mise_shims$extra:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
