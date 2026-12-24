@@ -71,8 +71,21 @@ app-fg:
 tunnel:
     #!/usr/bin/env bash
     set -euo pipefail
+    if [[ -z "{{ tunnel_name }}" ]]; then
+        echo "Set OMB_TUNNEL_NAME in .env.local to open a tunnel." >&2
+        exit 1
+    fi
+    pidfile="{{ justfile_directory() }}/.just/tunnel.pid"
+    # Keep the record of a tunnel that still runs, so `just down` can stop it.
+    if [[ -f "$pidfile" ]]; then
+        pid="$(sed -n 1p "$pidfile")"
+        if [[ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" 2>/dev/null)" == "$(sed -n 2p "$pidfile")" ]]; then
+            echo "A tunnel started by just tunnel still runs (PID $pid). Run just down first." >&2
+            exit 1
+        fi
+    fi
     mkdir -p "{{ justfile_directory() }}/.just"
-    printf '%s\n%s\n' $$ "$(LC_ALL=C TZ=UTC ps -o lstart= -p $$)" >"{{ justfile_directory() }}/.just/tunnel.pid"
+    printf '%s\n%s\n' $$ "$(LC_ALL=C TZ=UTC ps -o lstart= -p $$)" >"$pidfile"
     exec just --justfile "{{ justfile() }}" tunnel-fg
 
 # Run the tunnel without a pidfile (launchd uses this, so `just down` leaves it alone).

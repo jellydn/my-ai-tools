@@ -204,7 +204,8 @@ install_deps() {
 
 env_value() { # env_value <key> - reads the current value from .env.local
 	[[ -f "$install_dir/.env.local" ]] || return 0
-	sed -n "s/^$1=//p" "$install_dir/.env.local" | tail -1
+	# Strip one pair of surrounding quotes, as just's dotenv loader does.
+	sed -n "s/^$1=//p" "$install_dir/.env.local" | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
 }
 
 agent_loaded() { launchctl print "gui/$(id -u)/$label_prefix.$1" >/dev/null 2>&1; }
