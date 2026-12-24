@@ -79,7 +79,8 @@ tunnel:
     # Keep the record of a tunnel that still runs, so `just down` can stop it.
     if [[ -f "$pidfile" ]]; then
         pid="$(sed -n 1p "$pidfile")"
-        if [[ "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" 2>/dev/null)" == "$(sed -n 2p "$pidfile")" ]]; then
+        started="$(sed -n 2p "$pidfile")"
+        if [[ -n "$started" && "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" 2>/dev/null)" == "$started" ]]; then
             echo "A tunnel started by just tunnel still runs (PID $pid). Run just down first." >&2
             exit 1
         fi
