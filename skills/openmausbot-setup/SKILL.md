@@ -118,8 +118,9 @@ just down       # stop the harness, the web app, and a tunnel started by just tu
 At login: run setup again with `--launchd`. Do not also run `just serve`, because both use the same ports. `just down` does not stop the agents. Run setup with `--launchd` again after you change `.env.local`, with the same `--dir` and `--label-prefix` as the first run (the defaults select the default install): it restarts the agents, and it removes the tunnel agent when `OMB_TUNNEL_NAME` is empty. If you change `--label-prefix`, remove the agents with the old prefix first. To stop or remove the agents:
 
 ```bash
-launchctl bootout gui/$(id -u)/dev.openmausbot.server   # also .app and .tunnel
-rm ~/Library/LaunchAgents/dev.openmausbot.*.plist
+prefix=dev.openmausbot   # or the --label-prefix of this install
+launchctl bootout gui/$(id -u)/$prefix.server   # also .app and .tunnel
+rm ~/Library/LaunchAgents/$prefix.*.plist
 ```
 
 ## Step 5: Verify
