@@ -23,7 +23,7 @@ serve:
     cd "$root"
     mkdir -p "$root/.just"
     # A pidfile holds the PID and its start time, so `just down` can tell a reused PID from ours.
-    save_pid() { printf '%s\n%s\n' "$1" "$(ps -o lstart= -p "$1")" >"$root/.just/$2.pid"; }
+    save_pid() { printf '%s\n%s\n' "$1" "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$1")" >"$root/.just/$2.pid"; }
     if ! curl -sf -o /dev/null --max-time 2 http://127.0.0.1:{{ server_port }}/api/health; then
         just server-fg >"$root/.just/server.log" 2>&1 &
         save_pid $! server
@@ -72,7 +72,7 @@ tunnel:
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p "{{ justfile_directory() }}/.just"
-    printf '%s\n%s\n' $$ "$(ps -o lstart= -p $$)" >"{{ justfile_directory() }}/.just/tunnel.pid"
+    printf '%s\n%s\n' $$ "$(LC_ALL=C TZ=UTC ps -o lstart= -p $$)" >"{{ justfile_directory() }}/.just/tunnel.pid"
     exec just --justfile "{{ justfile() }}" tunnel-fg
 
 # Run the tunnel without a pidfile (launchd uses this, so `just down` leaves it alone).
@@ -104,7 +104,7 @@ down:
             started="$(sed -n 2p "$pidfile")"
             # A stale pidfile (after a crash or reboot) can name a reused PID. Kill only the process
             # that still has the recorded start time.
-            if [[ -n "$started" && "$(ps -o lstart= -p "$pid" 2>/dev/null)" == "$started" ]]; then
+            if [[ -n "$started" && "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" 2>/dev/null)" == "$started" ]]; then
                 kill_tree "$pid"
             fi
             rm -f "$pidfile"
