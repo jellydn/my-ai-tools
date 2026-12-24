@@ -104,6 +104,7 @@ Each name and description comes from the skill's `SKILL.md` frontmatter. **Manua
 | Skill | Description |
 | --- | --- |
 | [`mac-disk-cleanup`](mac-disk-cleanup/SKILL.md) | Free Mac disk space in two phases: clear rebuildable caches without asking, then propose larger deletions for approval. Report the space freed. |
+| [`openmausbot-setup`](openmausbot-setup/SKILL.md) | Install OpenMausBot from source on a Mac at a pinned commit, with optional launchd agents for the harness, web app, and Cloudflare tunnel. |
 
 ## Using These Skills with AI Agents
 
