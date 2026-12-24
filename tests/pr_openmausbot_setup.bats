@@ -57,8 +57,11 @@ run_setup() {
 		OMB_LICENSE_KEY=kept)" ]
 }
 
-@test "setup refuses a checkout at another commit" {
+@test "setup accepts a short SHA of its checkout and refuses another commit" {
 	run_setup
+	[ "$status" -eq 0 ]
+	run env HOME="$FAKE_HOME" PATH="$FAKE_BIN:/usr/bin:/bin" \
+		bash "$SKILL/scripts/setup.sh" --dir "$BOT" --commit "${COMMIT:0:7}" --skip-install
 	[ "$status" -eq 0 ]
 	run env HOME="$FAKE_HOME" PATH="$FAKE_BIN:/usr/bin:/bin" \
 		bash "$SKILL/scripts/setup.sh" --dir "$BOT" --commit 0000000 --skip-install

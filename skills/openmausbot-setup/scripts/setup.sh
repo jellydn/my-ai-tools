@@ -111,9 +111,11 @@ clone_checkout() {
 		return
 	fi
 	git -C "$install_dir" rev-parse --git-dir >/dev/null 2>&1 || die "$install_dir exists and is not a Git checkout"
-	local head
+	local head resolved
 	head="$(git -C "$install_dir" rev-parse HEAD)"
-	[[ "$head" == "$commit"* ]] || die "$install_dir is at ${head:0:12}, not ${commit:0:12}. Pick another --dir or pass --commit $head"
+	# Resolve --commit in the checkout, so a short SHA matches the full HEAD on every run.
+	resolved="$(git -C "$install_dir" rev-parse --verify -q "$commit^{commit}" 2>/dev/null || true)"
+	[[ "$resolved" == "$head" ]] || die "$install_dir is at ${head:0:12}, not ${commit:0:12}. Pick another --dir or pass --commit $head"
 	log "Use the existing checkout at $install_dir (${head:0:12})"
 }
 
@@ -198,21 +200,57 @@ install_deps() {
 }
 
 env_value() { # env_value <key> - reads the current value from .env.local
-	sed -n "s/^$1=//p" "$install_dir/.env.local" 2>/dev/null | tail -1
+	[[ -f "$install_dir/.env.local" ]] || return 0
+	sed -n "s/^$1=//p" "$install_dir/.env.local" | tail -1
 }
 
 port_in_use() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 
+agent_loaded() { launchctl print "gui/$(id -u)/$label_prefix.$1" >/dev/null 2>&1; }
+
+effective_value() { # effective_value <key> <option value> - the value .env.local holds after write_env
+	if [[ " $explicit_keys " == *" $1 "* || ! -f "$install_dir/.env.local" ]]; then
+		printf '%s' "$2"
+	else
+		env_value "$1"
+	fi
+}
+
+check_ports_free() {
+	# Check before any file changes, so a refused run leaves the install as it was.
+	"$with_launchd" && "$load_launchd" && ! "$dry_run" || return 0
+	# On a re-run our own agents hold the ports; setup_launchd replaces them.
+	if agent_loaded server || agent_loaded app; then
+		return 0
+	fi
+	local port harness webhook
+	harness="$(effective_value OMB_PORT "$server_port")"
+	# The harness also listens for webhooks, on OMB_PORT + 1 unless .env.local sets OMB_WEBHOOK_PORT.
+	webhook="$(env_value OMB_WEBHOOK_PORT)"
+	for port in "$harness" "${webhook:-$((harness + 1))}" "$(effective_value OMB_UI_PORT "$app_port")"; do
+		if port_in_use "$port"; then
+			die "port $port is in use. Stop the bot that uses it (just down, or launchctl bootout for its agents) or pick other ports, then run again"
+		fi
+	done
+}
+
+xml_escape() {
+	local v="$1"
+	v="${v//&/&amp;}"
+	v="${v//</&lt;}"
+	printf '%s' "${v//>/&gt;}"
+}
+
 render_plist() { # render_plist <name> <recipe> <out>
 	local text
 	text="$(cat "$SKILL_DIR/launchd/openmausbot.plist.template")"
-	text="${text//@LABEL@/$label_prefix.$1}"
+	text="${text//@LABEL@/$(xml_escape "$label_prefix.$1")}"
 	text="${text//@NAME@/$1}"
 	text="${text//@RECIPE@/$2}"
-	text="${text//@JUST@/$(command -v just)}"
-	text="${text//@INSTALL_DIR@/$install_dir}"
-	text="${text//@HOME@/$HOME}"
-	text="${text//@PATH@/$launchd_path}"
+	text="${text//@JUST@/$(xml_escape "$(command -v just)")}"
+	text="${text//@INSTALL_DIR@/$(xml_escape "$install_dir")}"
+	text="${text//@HOME@/$(xml_escape "$HOME")}"
+	text="${text//@PATH@/$(xml_escape "$launchd_path")}"
 	printf '%s\n' "$text" >"$3"
 }
 
@@ -229,7 +267,7 @@ setup_launchd() {
 	local tunnel
 	tunnel="$tunnel_name"
 	"$dry_run" || tunnel="$(env_value OMB_TUNNEL_NAME)"
-	[[ -n "$tunnel" ]] && services="$services tunnel:tunnel"
+	[[ -n "$tunnel" ]] && services="$services tunnel:tunnel-fg"
 
 	uid="$(id -u)"
 	for entry in $services; do
@@ -247,22 +285,24 @@ setup_launchd() {
 	log "launchd plists are in $install_dir/.just/launchd"
 	"$load_launchd" || return 0
 
-	if ! "$dry_run"; then
-		for port in "$(env_value OMB_PORT)" "$(env_value OMB_UI_PORT)"; do
-			port_in_use "$port" && die "port $port is in use. Stop the running bot (just down) or pick other ports, then run again"
-		done
-	fi
 	run mkdir -p "$agents"
-	for entry in $services; do
-		name="${entry%%:*}"
+	for name in server app tunnel; do
+		if agent_loaded "$name"; then
+			run launchctl bootout "gui/$uid/$label_prefix.$name"
+		fi
+		if [[ " $services " != *" $name:"* ]]; then
+			# The tunnel was turned off: remove its old agent so it does not come back at login.
+			run rm -f "$agents/$label_prefix.$name.plist" "$install_dir/.just/launchd/$label_prefix.$name.plist"
+			continue
+		fi
 		run cp "$install_dir/.just/launchd/$label_prefix.$name.plist" "$agents/"
-		launchctl print "gui/$uid/$label_prefix.$name" >/dev/null 2>&1 && run launchctl bootout "gui/$uid/$label_prefix.$name"
 		run launchctl bootstrap "gui/$uid" "$agents/$label_prefix.$name.plist"
 	done
 	log "Loaded. Logs: $install_dir/.just/{server,app,tunnel}.log"
 }
 
 check_tools
+check_ports_free
 clone_checkout
 apply_patch
 copy_files
@@ -274,9 +314,21 @@ cat <<EOF
 
 OpenMausBot is installed in $install_dir.
 Next: fill in .env.local, set up the tunnel credentials, and sign in to the AI CLIs
-(see the openmausbot-setup skill). Then start it:
+(see the openmausbot-setup skill).
+EOF
+if "$with_launchd" && "$load_launchd"; then
+	cat <<EOF
+launchd runs the bot now and at each login. Do not also run just serve.
+After you change .env.local, run this script again with --launchd to restart the agents.
+
+  launchctl bootout gui/\$(id -u)/$label_prefix.server   # stop; also .app and .tunnel
+EOF
+else
+	cat <<EOF
+Then start it:
 
   cd "$install_dir" && just serve     # harness and web app in the background
-  just tunnel                         # optional, in another terminal
-  just down                           # stop
+  just tunnel                         # optional, in another terminal (or just up for both)
+  just down                           # stop all three
 EOF
+fi

@@ -64,9 +64,17 @@ app-fg:
     fi
     exec pnpm dev
 
-# Keep the browser Host. A rewritten loopback Host fails the same-origin check.
-# Open the named Cloudflare tunnel to the local web app.
+# Open the named Cloudflare tunnel to the local web app. `just down` stops it.
 tunnel:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p "{{ justfile_directory() }}/.just"
+    echo $$ >"{{ justfile_directory() }}/.just/tunnel.pid"
+    exec just --justfile "{{ justfile() }}" tunnel-fg
+
+# Run the tunnel without a pidfile (launchd uses this, so `just down` leaves it alone).
+# Keep the browser Host. A rewritten loopback Host fails the same-origin check.
+tunnel-fg:
     #!/usr/bin/env bash
     set -euo pipefail
     if [[ -z "{{ tunnel_name }}" ]]; then
@@ -75,7 +83,7 @@ tunnel:
     fi
     exec cloudflared tunnel run --url http://127.0.0.1:{{ app_port }} "{{ tunnel_name }}"
 
-# Stop the harness and the web app started by `just serve`.
+# Stop the harness, web app, and tunnel started by `just serve`, `just tunnel`, or `just up`.
 down:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -86,7 +94,7 @@ down:
         for child in $(pgrep -P "$1"); do kill_tree "$child"; done
         kill "$1" 2>/dev/null || true
     }
-    for name in server app; do
+    for name in server app tunnel; do
         pidfile="$root/.just/$name.pid"
         if [[ -f "$pidfile" ]]; then
             kill_tree "$(cat "$pidfile")"
