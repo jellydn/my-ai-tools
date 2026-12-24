@@ -8,7 +8,7 @@ shopt -u patsub_replacement 2>/dev/null || true # bash 5.2 treats & in ${x//a/b}
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 repo_url="https://github.com/milind-soni/OpenMausBot"
-commit="42785cb23c35a38d8bc4a4101c59195d985cee13"
+commit="36f373d31a86a1244528e157cfc8c320e5520bf0"
 install_dir="$HOME/src/OpenMausBot"
 node_version="26.15.1"
 pnpm_version="10.33.0"
@@ -31,7 +31,7 @@ Clone OpenMausBot at a pinned commit, apply the local pnpm-workspace.yaml patch,
 add the justfile, pin Node and pnpm with mise, and run pnpm install.
 
   --dir DIR           install folder (default: $HOME/src/OpenMausBot)
-  --commit SHA        commit to check out (default: 42785cb23c35)
+  --commit SHA        commit to check out (default: 36f373d31a86)
   --repo URL          Git remote (default: https://github.com/milind-soni/OpenMausBot)
   --server-port N     harness port, OMB_PORT (default: 8799)
   --app-port N        Vite web app port, OMB_UI_PORT (default: 5199)

@@ -28,8 +28,8 @@ Install [OpenMausBot](https://github.com/milind-soni/OpenMausBot) from source on
 
 ## What setup.sh does
 
-1. Clones `milind-soni/OpenMausBot` (blobless) and checks out commit `42785cb23c` on a branch named `openmausbot-local`.
-2. Applies `files/pnpm-workspace.patch`. It adds `core-js` and `workerd` to `allowBuilds` and moves `supportedArchitectures` to the end of `pnpm-workspace.yaml`.
+1. Clones `milind-soni/OpenMausBot` (blobless) and checks out commit `36f373d31a` on a branch named `openmausbot-local`.
+2. Applies `files/pnpm-workspace.patch`. It adds `core-js` and `workerd` to `allowBuilds` in `pnpm-workspace.yaml`, so pnpm runs their install scripts and prints no "Ignored build scripts" warning. `workerd` needs its script to fetch the binary that `wrangler` uses for `cloudflare/control-plane`; the `core-js` script only prints a notice.
 3. Adds `justfile`, `mise.toml` (Node 26.15.1, pnpm 10.33.0), and `docs/local-vm-runtimes.md`, and lists them in `.git/info/exclude`. Then `git status` shows only the patch.
 4. Writes `.env.local` (mode 600) from `files/env.local.example` with the ports, public URL, and tunnel name.
 5. Runs `mise install` and `pnpm install --frozen-lockfile`. Expect about 3 GB in `node_modules`.
@@ -59,7 +59,7 @@ bash skills/openmausbot-setup/scripts/setup.sh \
 | Option           | Default             | Sets                                                                        |
 | ---------------- | ------------------- | --------------------------------------------------------------------------- |
 | `--dir`          | `~/src/OpenMausBot` | Install folder                                                              |
-| `--commit`       | `42785cb23c35…`     | Commit to check out. The patch is made for this commit.                     |
+| `--commit`       | `36f373d31a86…`     | Commit to check out. The patch is made for this commit.                     |
 | `--server-port`  | `8799`              | `OMB_PORT` (harness)                                                        |
 | `--app-port`     | `5199`              | `OMB_UI_PORT` (Vite; the tunnel points here)                                |
 | `--public-url`   | empty               | `OMB_PUBLIC_URL` (origin of pairing links; Vite also allows its host)       |
@@ -141,5 +141,5 @@ Open `http://127.0.0.1:5199/` and finish onboarding. Then pair devices through t
 | Pairing links show `127.0.0.1`                            | The harness started before `OMB_PUBLIC_URL` was set. It reads it only at start. Run `just down` and `just serve`.                         |
 | Requests through the tunnel fail the same-origin check    | Something rewrites the `Host` header. Keep `cloudflared tunnel run --url …` without `--http-host-header`.                                 |
 | `port … is in use` from setup                             | A bot already runs. Stop it, or pass other `--server-port` and `--app-port`.                                                              |
-| `patch does not apply`                                    | `--commit` is not `42785cb23c`. Use the default commit, or update `files/pnpm-workspace.patch` for the new commit.                        |
+| `patch does not apply`                                    | `--commit` is not `36f373d31a`. Use the default commit, or update `files/pnpm-workspace.patch` for the new commit.                        |
 | launchd agent restarts in a loop                          | Read `<dir>/.just/<name>.log`. A missing `node` or `pnpm` means the mise shims are not in `~/.local/share/mise/shims`; run `mise reshim`. |
