@@ -220,7 +220,9 @@ effective_value() { # effective_value <key> <option value> - the value .env.loca
 
 check_ports_free() {
 	# Check before any file changes, so a refused run leaves the install as it was.
-	"$with_launchd" && "$load_launchd" && ! "$dry_run" || return 0
+	# A dry run checks too, but only warns, so it can report a busy port without changing anything.
+	"$with_launchd" && "$load_launchd" || return 0
+	local busy=false
 	# On a re-run our own agents hold some ports; setup_launchd replaces them. Allow only those listeners.
 	local name ours="" port harness webhook listener
 	for name in server app; do
@@ -232,9 +234,15 @@ check_ports_free() {
 	for port in "$harness" "${webhook:-$((harness + 1))}" "$(effective_value OMB_UI_PORT "$app_port")"; do
 		for listener in $(lsof -t -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null); do
 			started_by "$listener" "$ours" && continue
-			die "port $port is in use. Stop the bot that uses it (just down, or launchctl bootout for its agents) or pick other ports, then run again"
+			local msg="port $port is in use. Stop the bot that uses it (just down, or launchctl bootout for its agents) or pick other ports, then run again"
+			"$dry_run" || die "$msg"
+			warn "$msg"
+			busy=true
+			break
 		done
 	done
+	"$busy" && warn "a real run with these options would stop here"
+	return 0
 }
 
 started_by() { # started_by <pid> <ancestor pids> - true when one of the pids is the process or its ancestor
@@ -273,7 +281,13 @@ setup_launchd() {
 	for tool in mise just cloudflared; do
 		command -v "$tool" >/dev/null 2>&1 && extra="$extra:$(dirname "$(command -v "$tool")")"
 	done
-	launchd_path="$mise_shims$extra:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+	local dir dirs
+	launchd_path=""
+	# With Homebrew tools, several entries name /opt/homebrew/bin; keep each folder once, in order.
+	IFS=':' read -ra dirs <<<"$mise_shims$extra:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+	for dir in "${dirs[@]}"; do
+		[[ ":$launchd_path:" == *":$dir:"* ]] || launchd_path="${launchd_path:+$launchd_path:}$dir"
+	done
 
 	local services="server:server-fg app:app-fg"
 	local tunnel

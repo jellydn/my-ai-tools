@@ -23,7 +23,7 @@ Install [OpenMausBot](https://github.com/milind-soni/OpenMausBot) from source on
 
 - **Install only.** Do not copy the bot data folder (`~/.openmausbot`). Each Mac keeps its own data. It also holds absolute paths of the Mac it came from.
 - **Never put secrets in Git.** Tunnel credentials, `.env.local` values, and CLI logins stay on the Mac. The skill ships `files/env.local.example` with placeholders only.
-- **Do not touch a bot that already runs.** Run setup in a new `--dir`, or stop the bot first (`just down`). With `--launchd`, the script checks the harness, webhook, and web app ports first and stops before it changes anything if another process uses one. Two cases pass the check: `--no-load` skips it, because it starts nothing, and a port held by this install's own loaded agents passes, because setup replaces them.
+- **Do not touch a bot that already runs.** Run setup in a new `--dir`, or stop the bot first (`just down`). With `--launchd`, the script checks the harness, webhook, and web app ports first and stops before it changes anything if another process uses one. Two cases pass the check: `--no-load` skips it, because it starts nothing, and a port held by this install's own loaded agents passes, because setup replaces them. With `--dry-run`, the check runs too, but it only warns about a busy port.
 - Run every command on the target Mac itself.
 
 ## What setup.sh does
