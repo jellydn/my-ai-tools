@@ -207,8 +207,6 @@ env_value() { # env_value <key> - reads the current value from .env.local
 	sed -n "s/^$1=//p" "$install_dir/.env.local" | tail -1
 }
 
-port_in_use() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
-
 agent_loaded() { launchctl print "gui/$(id -u)/$label_prefix.$1" >/dev/null 2>&1; }
 
 effective_value() { # effective_value <key> <option value> - the value .env.local holds after write_env
@@ -222,19 +220,29 @@ effective_value() { # effective_value <key> <option value> - the value .env.loca
 check_ports_free() {
 	# Check before any file changes, so a refused run leaves the install as it was.
 	"$with_launchd" && "$load_launchd" && ! "$dry_run" || return 0
-	# On a re-run our own agents hold the ports; setup_launchd replaces them.
-	if agent_loaded server || agent_loaded app; then
-		return 0
-	fi
-	local port harness webhook
+	# On a re-run our own agents hold some ports; setup_launchd replaces them. Allow only those listeners.
+	local name ours="" port harness webhook listener
+	for name in server app; do
+		ours="$ours $(launchctl print "gui/$(id -u)/$label_prefix.$name" 2>/dev/null | awk '$1 == "pid" && $2 == "=" { print $3; exit }' || true)"
+	done
 	harness="$(effective_value OMB_PORT "$server_port")"
 	# The harness also listens for webhooks, on OMB_PORT + 1 unless .env.local sets OMB_WEBHOOK_PORT.
 	webhook="$(env_value OMB_WEBHOOK_PORT)"
 	for port in "$harness" "${webhook:-$((harness + 1))}" "$(effective_value OMB_UI_PORT "$app_port")"; do
-		if port_in_use "$port"; then
+		for listener in $(lsof -t -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null); do
+			started_by "$listener" "$ours" && continue
 			die "port $port is in use. Stop the bot that uses it (just down, or launchctl bootout for its agents) or pick other ports, then run again"
-		fi
+		done
 	done
+}
+
+started_by() { # started_by <pid> <ancestor pids> - true when one of the pids is the process or its ancestor
+	local pid="$1"
+	while [[ -n "$pid" && "$pid" -gt 1 ]]; do
+		[[ " $2 " == *" $pid "* ]] && return 0
+		pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"
+	done
+	return 1
 }
 
 xml_escape() {

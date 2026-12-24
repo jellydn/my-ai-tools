@@ -22,13 +22,15 @@ serve:
     root="{{ justfile_directory() }}"
     cd "$root"
     mkdir -p "$root/.just"
+    # A pidfile holds the PID and its start time, so `just down` can tell a reused PID from ours.
+    save_pid() { printf '%s\n%s\n' "$1" "$(ps -o lstart= -p "$1")" >"$root/.just/$2.pid"; }
     if ! curl -sf -o /dev/null --max-time 2 http://127.0.0.1:{{ server_port }}/api/health; then
         just server-fg >"$root/.just/server.log" 2>&1 &
-        echo $! >"$root/.just/server.pid"
+        save_pid $! server
     fi
     if ! curl -sf -o /dev/null --max-time 2 http://127.0.0.1:{{ app_port }}/; then
         just app-fg >"$root/.just/app.log" 2>&1 &
-        echo $! >"$root/.just/app.pid"
+        save_pid $! app
     fi
     for _ in $(seq 1 60); do
         if curl -sf -o /dev/null --max-time 2 http://127.0.0.1:{{ app_port }}/ \
@@ -70,7 +72,7 @@ tunnel:
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p "{{ justfile_directory() }}/.just"
-    echo $$ >"{{ justfile_directory() }}/.just/tunnel.pid"
+    printf '%s\n%s\n' $$ "$(ps -o lstart= -p $$)" >"{{ justfile_directory() }}/.just/tunnel.pid"
     exec just --justfile "{{ justfile() }}" tunnel-fg
 
 # Run the tunnel without a pidfile (launchd uses this, so `just down` leaves it alone).
@@ -98,9 +100,11 @@ down:
     for name in server app tunnel; do
         pidfile="$root/.just/$name.pid"
         if [[ -f "$pidfile" ]]; then
-            pid="$(cat "$pidfile")"
-            # A stale pidfile (after a crash or reboot) can name a reused PID. Kill only our own recipe.
-            if [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == *just*"$name-fg"* ]]; then
+            pid="$(sed -n 1p "$pidfile")"
+            started="$(sed -n 2p "$pidfile")"
+            # A stale pidfile (after a crash or reboot) can name a reused PID. Kill only the process
+            # that still has the recorded start time.
+            if [[ -n "$started" && "$(ps -o lstart= -p "$pid" 2>/dev/null)" == "$started" ]]; then
                 kill_tree "$pid"
             fi
             rm -f "$pidfile"
