@@ -277,6 +277,18 @@
 			"homepage": "https://github.com/jellydn/my-ai-tools"
 		},
 		{
+			"name": "openmausbot-setup",
+			"description": "Install OpenMausBot from source on a Mac at a pinned commit, with the local pnpm patch, a justfile, mise-pinned Node and pnpm, and optional launchd agents for the harness, web app, and Cloudflare tunnel. Bot data and secrets are never copied.",
+			"version": "1.0.0",
+			"author": {
+				"name": "Dung Huynh Duc",
+				"email": "dung@productsway.com"
+			},
+			"source": "./skills/openmausbot-setup",
+			"category": "productivity",
+			"homepage": "https://github.com/jellydn/my-ai-tools"
+		},
+		{
 			"name": "visual-pr",
 			"description": "Posts a concise visual outline as a GitHub pull request comment without replacing the pull request description.",
 			"version": "1.0.0",

@@ -1,0 +1,53 @@
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index bda172781f..31dbbdb3b9 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -5,17 +5,12 @@ packages:
+   - "."
+   - "apps/docs"
+   - "cloudflare/control-plane"
+-# Packaging fetches optional binaries for both desktop CPU targets. This lived
+-# in package.json's "pnpm" field, which pnpm 10.33 ignores — it printed a
+-# warning on every command and, more to the point, silently was not applied.
+-supportedArchitectures:
+-  cpu:
+-    - arm64
+-    - x64
+ allowBuilds:
++  core-js: true
+   electron: true # postinstall downloads the Electron dist
+-  esbuild: true # postinstall validates the platform binary
+   electron-winstaller: false # unused — Windows builds ship NSIS
++  esbuild: true # postinstall validates the platform binary
++  workerd: true
+ onlyBuiltDependencies:
+   - electron
+   - esbuild
+@@ -23,10 +18,6 @@ onlyBuiltDependencies:
+ # ajv an older fast-uri, and PostCSS and Tailwind an older source-map-js. Force the patched releases.
+ overrides:
+   # Mammoth and plist allow an @xmldom/xmldom inside GHSA-x4fp-j954-r2f4 (crafted end tags spin the parser).
+-  "@xmldom/xmldom": 0.8.15
+-  dompurify: 3.4.17
+-  fast-uri: 3.1.9
+-  source-map-js: 1.2.2
+   # The Claude engine always gives the official Claude Agent SDK the person's own installed `claude`
+   # (pathToClaudeCodeExecutable), so the SDK's bundled Claude Code binaries (about 330 MB each) are never installed.
+   "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-darwin-arm64": "-"
+@@ -37,5 +28,16 @@ overrides:
+   "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-x64-musl": "-"
+   "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-arm64": "-"
+   "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-x64": "-"
++  "@xmldom/xmldom": 0.8.15
++  dompurify: 3.4.17
++  fast-uri: 3.1.9
+   # The PDF viewer draws pages in the browser; pdfjs-dist's optional Node canvas (a native binary per platform) is unused.
+   "pdfjs-dist>@napi-rs/canvas": "-"
++  source-map-js: 1.2.2
++# Packaging fetches optional binaries for both desktop CPU targets. This lived
++# in package.json's "pnpm" field, which pnpm 10.33 ignores — it printed a
++# warning on every command and, more to the point, silently was not applied.
++supportedArchitectures:
++  cpu:
++    - arm64
++    - x64

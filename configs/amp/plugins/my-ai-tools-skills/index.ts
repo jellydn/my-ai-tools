@@ -27,6 +27,7 @@ const SKILLS = [
 	"implementation-logger",
 	"llm-wiki",
 	"mac-disk-cleanup",
+	"openmausbot-setup",
 	"orchestrating-fusion",
 	"pickup",
 	"plannotator-setup-goal",

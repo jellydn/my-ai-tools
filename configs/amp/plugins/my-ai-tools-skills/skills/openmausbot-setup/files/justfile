@@ -1,0 +1,126 @@
+# OpenMausBot local runner, installed by the openmausbot-setup skill.
+# Settings come from .env.local next to this file (ports, public URL, tunnel name).
+
+set dotenv-load
+set dotenv-filename := ".env.local"
+
+server_port := env("OMB_PORT", "8799")
+app_port := env("OMB_UI_PORT", "5199")
+tunnel_name := env("OMB_TUNNEL_NAME", "")
+
+# List the recipes.
+default:
+    @just --list
+
+# Start OpenMausBot, then open the Cloudflare tunnel.
+up: serve tunnel
+
+# Start the harness and the web app in the background. Electron stays off.
+serve:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{ justfile_directory() }}"
+    cd "$root"
+    mkdir -p "$root/.just"
+    # A pidfile holds the PID and its start time, so `just down` can tell a reused PID from ours.
+    save_pid() { printf '%s\n%s\n' "$1" "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$1")" >"$root/.just/$2.pid"; }
+    if ! curl -sf -o /dev/null --max-time 2 http://127.0.0.1:{{ server_port }}/api/health; then
+        just server-fg >"$root/.just/server.log" 2>&1 &
+        save_pid $! server
+    fi
+    if ! curl -sf -o /dev/null --max-time 2 http://127.0.0.1:{{ app_port }}/; then
+        just app-fg >"$root/.just/app.log" 2>&1 &
+        save_pid $! app
+    fi
+    for _ in $(seq 1 60); do
+        if curl -sf -o /dev/null --max-time 2 http://127.0.0.1:{{ app_port }}/ \
+            && curl -sf -o /dev/null --max-time 2 http://127.0.0.1:{{ server_port }}/api/health; then
+            echo "OpenMausBot is up at http://127.0.0.1:{{ app_port }}/"
+            exit 0
+        fi
+        sleep 1
+    done
+    echo "OpenMausBot did not answer. See .just/server.log and .just/app.log" >&2
+    exit 1
+
+# Run the harness in the foreground (launchd uses this).
+server-fg:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{ justfile_directory() }}"
+    # Pairing links use OMB_PUBLIC_URL. The harness reads it only at start.
+    [[ -n "${OMB_PUBLIC_URL:-}" ]] || unset OMB_PUBLIC_URL
+    export OMB_PORT="{{ server_port }}"
+    # mise exec picks the pinned Node and pnpm even when mise is not activated in this shell.
+    exec mise exec -- pnpm dev:server
+
+# Run the Vite web app in the foreground (launchd uses this).
+app-fg:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{ justfile_directory() }}"
+    export OMB_PORT="{{ server_port }}" OMB_UI_PORT="{{ app_port }}"
+    if [[ -n "${OMB_PUBLIC_URL:-}" ]]; then
+        host="${OMB_PUBLIC_URL#*://}"
+        # Vite refuses every Host except localhost until this name is listed.
+        export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="${host%%[/:]*}"
+    fi
+    exec mise exec -- pnpm dev
+
+# Open the named Cloudflare tunnel to the local web app. `just down` stops it.
+tunnel:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -z "{{ tunnel_name }}" ]]; then
+        echo "Set OMB_TUNNEL_NAME in .env.local to open a tunnel." >&2
+        exit 1
+    fi
+    pidfile="{{ justfile_directory() }}/.just/tunnel.pid"
+    # Keep the record of a tunnel that still runs, so `just down` can stop it.
+    if [[ -f "$pidfile" ]]; then
+        pid="$(sed -n 1p "$pidfile")"
+        started="$(sed -n 2p "$pidfile")"
+        if [[ -n "$started" && "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" 2>/dev/null)" == "$started" ]]; then
+            echo "A tunnel started by just tunnel still runs (PID $pid). Run just down first." >&2
+            exit 1
+        fi
+    fi
+    mkdir -p "{{ justfile_directory() }}/.just"
+    printf '%s\n%s\n' $$ "$(LC_ALL=C TZ=UTC ps -o lstart= -p $$)" >"$pidfile"
+    exec just --justfile "{{ justfile() }}" tunnel-fg
+
+# Run the tunnel without a pidfile (launchd uses this, so `just down` leaves it alone).
+# Keep the browser Host. A rewritten loopback Host fails the same-origin check.
+tunnel-fg:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -z "{{ tunnel_name }}" ]]; then
+        echo "Set OMB_TUNNEL_NAME in .env.local to open a tunnel." >&2
+        exit 1
+    fi
+    exec cloudflared tunnel run --url http://127.0.0.1:{{ app_port }} "{{ tunnel_name }}"
+
+# Stop the harness, web app, and tunnel started by `just serve`, `just tunnel`, or `just up`.
+down:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{ justfile_directory() }}"
+    # pnpm starts node as a child; stop the whole tree so no orphan keeps the port.
+    kill_tree() {
+        local child
+        for child in $(pgrep -P "$1"); do kill_tree "$child"; done
+        kill "$1" 2>/dev/null || true
+    }
+    for name in server app tunnel; do
+        pidfile="$root/.just/$name.pid"
+        if [[ -f "$pidfile" ]]; then
+            pid="$(sed -n 1p "$pidfile")"
+            started="$(sed -n 2p "$pidfile")"
+            # A stale pidfile (after a crash or reboot) can name a reused PID. Kill only the process
+            # that still has the recorded start time.
+            if [[ -n "$started" && "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$pid" 2>/dev/null)" == "$started" ]]; then
+                kill_tree "$pid"
+            fi
+            rm -f "$pidfile"
+        fi
+    done
