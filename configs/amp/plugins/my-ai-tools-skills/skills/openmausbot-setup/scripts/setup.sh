@@ -210,6 +210,19 @@ env_value() { # env_value <key> - reads the current value from .env.local
 
 agent_loaded() { launchctl print "gui/$(id -u)/$label_prefix.$1" >/dev/null 2>&1; }
 
+stop_agent() { # stop_agent <name> - unloads the agent and waits until launchd has removed it
+	run launchctl bootout "gui/$(id -u)/$label_prefix.$1"
+	"$dry_run" && return 0
+	# bootout returns while the job still exits, and a bootstrap before it is gone fails with
+	# "Input/output error". launchd kills a job that ignores SIGTERM after 20 s (ExitTimeOut).
+	local waited=0
+	while agent_loaded "$1"; do
+		((waited < 30)) || die "launchd still has $label_prefix.$1 after 30 s; run setup again"
+		sleep 1
+		waited=$((waited + 1))
+	done
+}
+
 effective_value() { # effective_value <key> <option value> - the value .env.local holds after write_env
 	if [[ " $explicit_keys " == *" $1 "* || ! -f "$install_dir/.env.local" ]]; then
 		printf '%s' "$2"
@@ -314,7 +327,7 @@ setup_launchd() {
 	run mkdir -p "$agents"
 	for name in server app tunnel; do
 		if agent_loaded "$name"; then
-			run launchctl bootout "gui/$uid/$label_prefix.$name"
+			stop_agent "$name"
 		fi
 		if [[ " $services " != *" $name:"* ]]; then
 			# The tunnel was turned off: remove its old agent so it does not come back at login.
