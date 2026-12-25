@@ -211,7 +211,9 @@ env_value() { # env_value <key> - reads the current value from .env.local
 agent_loaded() { launchctl print "gui/$(id -u)/$label_prefix.$1" >/dev/null 2>&1; }
 
 stop_agent() { # stop_agent <name> - unloads the agent and waits until launchd has removed it
-	run launchctl bootout "gui/$(id -u)/$label_prefix.$1"
+	# The job can exit on its own between agent_loaded and this call, so bootout may fail with
+	# "No such process". The wait loop below checks that the agent is gone either way.
+	run launchctl bootout "gui/$(id -u)/$label_prefix.$1" || true
 	"$dry_run" && return 0
 	# bootout returns while the job still exits, and a bootstrap before it is gone fails with
 	# "Input/output error". launchd kills a job that ignores SIGTERM after 20 s (ExitTimeOut).
