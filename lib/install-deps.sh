@@ -517,6 +517,9 @@ install_codebase_memory_mcp_now() {
 		elif [ "$pkg_manager" = bun ]; then
 			ensure_dir_on_path "$(bun pm bin -g 2>/dev/null)"
 		fi
+		# MCP clients such as Pi spawn it from the user's PATH, which in fish
+		# and GUI launchers often lacks Bun's global bin.
+		_link_binary_on_local_bin "$(command -v codebase-memory-mcp 2>/dev/null)" "codebase-memory-mcp"
 		log_success "codebase-memory-mcp installed"
 		return 0
 	fi
