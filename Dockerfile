@@ -19,7 +19,8 @@ RUN --mount=type=secret,id=OPENAI_API_KEY,env=OPENAI_API_KEY \
     if [ -n "$OPENAI_API_KEY" ]; then \
       cache=/var/cache/embedding-rejections; \
       if EMBEDDING_REJECTED_CACHE="$cache/rejected-chunks.json" bun scripts/index-repo.ts; then \
-        cp data/index.json "$cache/last-good-index.json"; \
+        { cp data/index.json "$cache/last-good-index.json.tmp" && mv "$cache/last-good-index.json.tmp" "$cache/last-good-index.json"; } || \
+          echo "WARNING: could not update the cached index" >&2; \
       elif mkdir -p data && cp "$cache/last-good-index.json" data/index.json 2>/dev/null; then \
         echo "WARNING: repository indexing failed; using the last good index from the build cache" >&2; \
       else \
