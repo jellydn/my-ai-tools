@@ -549,7 +549,8 @@ handle_codebase_memory_mcp_installation_if_needed() {
 	handle_tool_installation "codebase-memory-mcp" "install_codebase_memory_mcp_now" "command -v codebase-memory-mcp" "codebase-memory-mcp" "Code intelligence MCP"
 	# The handler skips the installer when the binary is already found, so
 	# repair the ~/.local/bin link for existing installs here too.
-	_link_binary_on_local_bin "$(command -v codebase-memory-mcp 2>/dev/null)" "codebase-memory-mcp"
+	_link_binary_on_local_bin "$(command -v codebase-memory-mcp 2>/dev/null)" "codebase-memory-mcp" ||
+		log_warning "Could not link codebase-memory-mcp into ~/.local/bin; MCP clients may not find it"
 }
 
 # ─── Global tooling (jq, biome, gofmt, ruff, rustfmt, shfmt, stylua, backlog) ──
