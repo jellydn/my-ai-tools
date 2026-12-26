@@ -24,6 +24,7 @@ step "shell checks" scripts/check-conventions.sh
 step "profile sync" scripts/sync-token-efficiency.sh --check
 step "code-taste tests" bun test tests/code-taste.test.ts tests/retriever.test.ts
 step "rag tests" bun run test:rag
+step "pr-recap tests" bun test tests/pr-recap-render.test.ts
 # Files run in parallel; tests inside a file stay serial because they share per-file setup.
 step "bats (CI set)" bats --jobs 4 --no-parallelize-within-files tests/pr_*.bats tests/generate.bats tests/sh_reexec.bats
 

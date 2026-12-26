@@ -1319,6 +1319,12 @@ The [`my-ai-tools-skills`](configs/amp/plugins/my-ai-tools-skills/) directory pl
 skill for personal Amp installation. Amp exposes them with qualified names such as
 `my-ai-tools-skills:accountable-engineering` and `my-ai-tools-skills:code-review`.
 
+The [`pr-recap`](configs/amp/plugins/pr-recap/) directory plugin turns a GitHub PR, branch, commit, or local diff into
+an interactive Amp page: takeaway, risk, review order, flow diagrams, file map, annotated diffs, CI checks, and
+follow-up questions with Ask buttons. Click the **Recap PR** button above the composer, run **Recap PR** from the command palette, or ask "recap this PR"; all three use the
+`pr-recap:pr-recap` skill, which writes the recap as data and renders it with the plugin's `render_pr_recap` tool.
+It needs `gh` for PRs and posts nothing to GitHub; use the `visual-pr` skill for a PR comment.
+
 See [`configs/amp/AGENTS.md`](configs/amp/AGENTS.md) for agent guidelines.
 
 </details>
