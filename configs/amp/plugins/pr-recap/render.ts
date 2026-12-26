@@ -91,6 +91,7 @@ export function validateRecap(input: unknown): Recap {
 		if (!Array.isArray(view.nodes) || !Array.isArray(view.edges))
 			throw new Error(`${name} (flow) needs nodes and edges arrays`);
 		const ids = new Set(view.nodes.map((node) => node.id));
+		if (ids.size !== view.nodes.length) throw new Error(`flow "${view.title}" has duplicate node ids`);
 		const bad = view.edges.find((edge) => !ids.has(edge.from) || !ids.has(edge.to));
 		if (bad) throw new Error(`flow "${view.title}" has an edge ${bad.from} -> ${bad.to} to an unknown node`);
 	}

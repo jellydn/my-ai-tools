@@ -99,8 +99,9 @@ describe("renderRecap", () => {
 });
 
 describe("validateRecap", () => {
-	test("rejects a flow edge to a missing node", () => {
+	test("rejects bad flow node references", () => {
 		expect(() => validateRecap(recap({ views: [flow(["a"], [["a", "ghost"]])] }))).toThrow(/a -> ghost/);
+		expect(() => validateRecap(recap({ views: [flow(["a", "a"], [])] }))).toThrow(/duplicate node ids/);
 	});
 
 	test("rejects a non-http source URL but renders without one", () => {
