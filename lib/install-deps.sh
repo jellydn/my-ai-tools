@@ -387,6 +387,22 @@ handle_qmd_installation_if_needed() {
 	local check_cmd="command -v qmd"
 	if [ "${IS_WINDOWS:-false}" = true ]; then check_cmd="qmd --version"; fi
 	handle_tool_installation "qmd" "install_qmd_now" "$check_cmd" "qmd" "Knowledge features"
+
+	# A Bun global install runs qmd under Bun, which on macOS loads Homebrew's
+	# libsqlite3 and crashes at startup (qmd mcp included) when it is missing.
+	[ "$(uname -s 2>/dev/null)" = Darwin ] || return 0
+	command -v bun &>/dev/null && command -v qmd &>/dev/null || return 0
+	local bun_qmd
+	bun_qmd="$(bun pm bin -g 2>/dev/null)/qmd"
+	[ -e "$bun_qmd" ] || return 0
+	[ "$(resolve_path_target "$(command -v qmd)")" = "$(resolve_path_target "$bun_qmd")" ] || return 0
+	if ! command -v brew &>/dev/null; then
+		log_warning "qmd runs under Bun and needs Homebrew sqlite on macOS; install Homebrew, then run: brew install sqlite"
+		return 0
+	fi
+	[ -e "$(brew --prefix)/opt/sqlite/lib/libsqlite3.dylib" ] && return 0
+	log_info "Installing Homebrew sqlite for qmd..."
+	execute "brew install sqlite" || log_warning "Failed to install sqlite; qmd may fail to start. Run: brew install sqlite"
 }
 
 # ─── fff-mcp installation ──────────────────────────────────────────
@@ -517,6 +533,9 @@ install_codebase_memory_mcp_now() {
 		elif [ "$pkg_manager" = bun ]; then
 			ensure_dir_on_path "$(bun pm bin -g 2>/dev/null)"
 		fi
+		# MCP clients such as Pi spawn it from the user's PATH, which in fish
+		# and GUI launchers often lacks Bun's global bin.
+		_link_binary_on_local_bin "$(command -v codebase-memory-mcp 2>/dev/null)" "codebase-memory-mcp"
 		log_success "codebase-memory-mcp installed"
 		return 0
 	fi
@@ -528,6 +547,10 @@ install_codebase_memory_mcp_now() {
 
 handle_codebase_memory_mcp_installation_if_needed() {
 	handle_tool_installation "codebase-memory-mcp" "install_codebase_memory_mcp_now" "command -v codebase-memory-mcp" "codebase-memory-mcp" "Code intelligence MCP"
+	# The handler skips the installer when the binary is already found, so
+	# repair the ~/.local/bin link for existing installs here too.
+	_link_binary_on_local_bin "$(command -v codebase-memory-mcp 2>/dev/null)" "codebase-memory-mcp" ||
+		log_warning "Could not link codebase-memory-mcp into ~/.local/bin; MCP clients may not find it"
 }
 
 # ─── Global tooling (jq, biome, gofmt, ruff, rustfmt, shfmt, stylua, backlog) ──
