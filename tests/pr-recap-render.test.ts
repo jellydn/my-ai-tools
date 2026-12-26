@@ -64,6 +64,10 @@ describe("renderRecap", () => {
 		expect(remote).toContain(`<a class="small" href="${fileUrl}">Open on GitHub</a>`);
 		expect(remote).toContain(`<a href="${fileUrl}"><b>checkout.ts</b></a>`);
 
+		const slashed = renderRecap(recap({ source: { ...recap().source, url: "https://github.com/acme/shop/pull/42/" } }));
+		expect(slashed).toContain(`href="${fileUrl}"`);
+		expect(slashed).not.toContain("/42//files");
+
 		const local = renderRecap(recap({ source: { kind: "local", label: "feat vs main", inWorkspace: true } }));
 		expect(local).toContain('data-amp-action="changes" data-amp-file="src/checkout.ts"');
 	});

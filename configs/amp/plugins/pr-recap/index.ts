@@ -4,7 +4,7 @@ import type { PluginAPI, PluginCommandContext } from "@ampcode/plugin";
 import { renderRecap } from "./render.ts";
 
 export const description =
-	"Recap a GitHub PR, branch, or commit as an interactive Amp page: takeaway, review order, flow diagrams, file map, and annotated diffs. Adds a Recap PR command and the pr-recap skill.";
+	"Recap a GitHub PR, branch, or commit as an interactive Amp page: takeaway, review order, flow diagrams, file map, and annotated diffs. Adds a Recap PR command, a Recap PR button above the composer, and the pr-recap skill.";
 
 const SKILL = "pr-recap:pr-recap";
 
@@ -175,6 +175,19 @@ export default async function prRecapPlugin(amp: PluginAPI) {
 		},
 		(ctx) => startRecap(amp, ctx),
 	);
+
+	// session.start fires again when the user switches back to a thread, so add the button once per thread.
+	const threadsWithButton = new Set<string>();
+	amp.on("session.start", (_event, ctx) => {
+		if (threadsWithButton.has(ctx.thread.id)) return;
+		ctx.thread.createQuickAction({
+			text: "Recap PR",
+			icon: "git-pull-request",
+			action: "run-command",
+			args: { command: "pr-recap" },
+		});
+		threadsWithButton.add(ctx.thread.id);
+	});
 
 	await amp.registerSkill({ path: "skills/pr-recap" });
 }

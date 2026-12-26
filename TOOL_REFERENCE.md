@@ -1321,7 +1321,7 @@ skill for personal Amp installation. Amp exposes them with qualified names such 
 
 The [`pr-recap`](configs/amp/plugins/pr-recap/) directory plugin turns a GitHub PR, branch, commit, or local diff into
 an interactive Amp page: takeaway, risk, review order, flow diagrams, file map, annotated diffs, CI checks, and
-follow-up questions with Ask buttons. Run **Recap PR** from the command palette, or ask "recap this PR"; both use the
+follow-up questions with Ask buttons. Click the **Recap PR** button above the composer, run **Recap PR** from the command palette, or ask "recap this PR"; all three use the
 `pr-recap:pr-recap` skill, which writes the recap as data and renders it with the plugin's `render_pr_recap` tool.
 It needs `gh` for PRs and posts nothing to GitHub; use the `visual-pr` skill for a PR comment.
 
