@@ -387,6 +387,18 @@ handle_qmd_installation_if_needed() {
 	local check_cmd="command -v qmd"
 	if [ "${IS_WINDOWS:-false}" = true ]; then check_cmd="qmd --version"; fi
 	handle_tool_installation "qmd" "install_qmd_now" "$check_cmd" "qmd" "Knowledge features"
+
+	# A Bun global install runs qmd under Bun, which on macOS loads Homebrew's
+	# libsqlite3 and crashes at startup (qmd mcp included) when it is missing.
+	[ "$(uname -s 2>/dev/null)" = Darwin ] || return 0
+	command -v bun &>/dev/null && [ -e "$(bun pm bin -g 2>/dev/null)/qmd" ] || return 0
+	if ! command -v brew &>/dev/null; then
+		log_warning "qmd runs under Bun and needs Homebrew sqlite on macOS; install Homebrew, then run: brew install sqlite"
+		return 0
+	fi
+	[ -e "$(brew --prefix)/opt/sqlite/lib/libsqlite3.dylib" ] && return 0
+	log_info "Installing Homebrew sqlite for qmd..."
+	execute "brew install sqlite" || log_warning "Failed to install sqlite; qmd may fail to start. Run: brew install sqlite"
 }
 
 # ─── fff-mcp installation ──────────────────────────────────────────
