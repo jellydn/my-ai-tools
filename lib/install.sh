@@ -143,7 +143,18 @@ install_npm_tool() {
 		fi
 	}
 
-	run_installer "$display_name" "_run_install_npm_body" "command -v $binary" "$version_cmd"
+	run_installer "$display_name" "_run_install_npm_body" "command -v $binary" "$version_cmd" || return 1
+
+	# Bun puts global binaries in ~/.bun/bin, which fish and GUI launchers
+	# often do not search (bun only prints a fish_add_path hint). Link the
+	# binary into ~/.local/bin, which those shells already search.
+	[ "${DRY_RUN:-false}" = true ] && return 0
+	command -v bun &>/dev/null || return 0
+	local bun_bin
+	bun_bin=$(bun pm bin -g 2>/dev/null) || return 0
+	[ -n "$bun_bin" ] && [ -e "$bun_bin/$binary" ] || return 0
+	ensure_dir_on_path "$bun_bin"
+	_link_binary_on_local_bin "$bun_bin/$binary" "$binary"
 }
 
 # ─── AI coding tool installers ─────────────────────────────────────
