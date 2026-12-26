@@ -297,6 +297,8 @@ install_mcp_server() {
 
 # Set up TMPDIR to avoid cross-device link errors
 setup_tmpdir() {
+	# A dry run installs nothing, so it needs no install TMPDIR and must not create one.
+	[ "$DRY_RUN" = true ] && return 0
 	local tmp_dir="$HOME/.claude/tmp"
 	mkdir -p "$tmp_dir" 2>/dev/null || true
 	export TMPDIR="$tmp_dir"

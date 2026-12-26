@@ -63,4 +63,6 @@ file_tree() {
     HOME="$TEST_HOME" PATH="$SHIM_BIN" run "$REPO_ROOT/cli.sh" --dry-run --yes --with-tools=cline </dev/null
     [ "$status" -eq 0 ]
     [ "$(file_tree)" = "$before" ]
+    # file_tree lists files only; plugin preparation used to create this empty directory.
+    [ ! -e "$TEST_HOME/.claude" ]
 }
