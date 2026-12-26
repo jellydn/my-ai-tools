@@ -53,8 +53,16 @@ file_tree() {
     echo keep >"$TEST_HOME/.cline/skills/code-reviewer/SKILL.md"
     local before
     before="$(file_tree)"
-    # Host PATH: the dry-run plan needs Bun or Node to get past the prerequisite checks.
-    HOME="$TEST_HOME" run "$REPO_ROOT/cli.sh" --dry-run --yes --with-tools=cline </dev/null
+    # Stubs instead of the host PATH: real agent CLIs write their own caches into HOME
+    # even for --version. Node and npm get past the prerequisite checks; claude enables
+    # the plugin marketplace path and, like the real CLI, writes when it adds one.
+    printf '#!/bin/sh\necho v24.0.0\n' >"$SHIM_BIN/node"
+    printf '#!/bin/sh\necho 11.0.0\n' >"$SHIM_BIN/npm"
+    printf '#!/bin/sh\ncase "$*" in "plugin marketplace add"*) mkdir -p "$HOME/.claude/plugins" && touch "$HOME/.claude/plugins/known_marketplaces.json" ;; esac\necho 2.0.0\n' >"$SHIM_BIN/claude"
+    chmod +x "$SHIM_BIN/node" "$SHIM_BIN/npm" "$SHIM_BIN/claude"
+    HOME="$TEST_HOME" PATH="$SHIM_BIN" run "$REPO_ROOT/cli.sh" --dry-run --yes --with-tools=cline </dev/null
     [ "$status" -eq 0 ]
     [ "$(file_tree)" = "$before" ]
+    # file_tree lists files only; plugin preparation used to create this empty directory.
+    [ ! -e "$TEST_HOME/.claude" ]
 }
