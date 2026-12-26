@@ -118,6 +118,7 @@ install_npm_tool() {
 	local npm_pkg="$3"
 	local manual_url="$4"
 	local version_cmd="${5:-$binary --version 2>/dev/null || true}"
+	local installed_with_bun=false
 
 	_run_install_npm_body() {
 		if command -v "$binary" &>/dev/null; then
@@ -135,6 +136,7 @@ install_npm_tool() {
 
 		log_info "Installing $display_name with $pkg_manager..."
 		if execute "$pkg_manager install -g $npm_pkg"; then
+			[ "$pkg_manager" = bun ] && installed_with_bun=true
 			log_success "$display_name installed"
 		else
 			log_error "Failed to install $display_name"
@@ -143,7 +145,26 @@ install_npm_tool() {
 		fi
 	}
 
-	run_installer "$display_name" "_run_install_npm_body" "command -v $binary" "$version_cmd"
+	run_installer "$display_name" "_run_install_npm_body" "command -v $binary" "$version_cmd" || return 1
+
+	# Bun puts global binaries in ~/.bun/bin, which fish and GUI launchers
+	# often do not search (bun only prints a fish_add_path hint). Link the
+	# binary into ~/.local/bin, which those shells already search. Link only
+	# when Bun installed it now or the selected command is already Bun's copy,
+	# so a declined install or an npm installation stays unchanged.
+	[ "${DRY_RUN:-false}" = true ] && return 0
+	[ "${IS_WINDOWS:-false}" = true ] && return 0
+	command -v bun &>/dev/null || return 0
+	local bun_bin selected
+	bun_bin=$(bun pm bin -g 2>/dev/null) || return 0
+	[ -n "$bun_bin" ] && [ -e "$bun_bin/$binary" ] || return 0
+	selected=$(command -v "$binary" 2>/dev/null) || selected=""
+	if [ "$installed_with_bun" != true ] && [ "$selected" != "$bun_bin/$binary" ]; then
+		return 0
+	fi
+	# Expose only this binary; adding all of $bun_bin to PATH would switch
+	# other tools to their Bun copies for the rest of the install.
+	_link_binary_on_local_bin "$bun_bin/$binary" "$binary"
 }
 
 # ─── AI coding tool installers ─────────────────────────────────────
