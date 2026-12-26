@@ -162,7 +162,8 @@ install_npm_tool() {
 	if [ "$installed_with_bun" != true ] && [ "$selected" != "$bun_bin/$binary" ]; then
 		return 0
 	fi
-	ensure_dir_on_path "$bun_bin"
+	# Expose only this binary; adding all of $bun_bin to PATH would switch
+	# other tools to their Bun copies for the rest of the install.
 	_link_binary_on_local_bin "$bun_bin/$binary" "$binary"
 }
 
