@@ -1,5 +1,7 @@
 // Turns a recap description into one self-contained, offline HTML page for an Amp `pages` artifact.
 
+import { createHash } from "node:crypto";
+
 export type NodeChange = "added" | "changed" | "removed";
 
 export interface RecapFile {
@@ -67,13 +69,27 @@ export function validateRecap(input: unknown): Recap {
 		if (typeof recap[key] !== "string" || !recap[key].trim()) throw new Error(`recap.${key} must be a non-empty string`);
 	}
 	if (!recap.source?.label) throw new Error("recap.source.label is required");
+	if (recap.source.url && !/^https?:\/\//i.test(recap.source.url))
+		throw new Error("recap.source.url must be an http or https URL");
 	if (!["low", "medium", "high"].includes(recap.risk?.level))
 		throw new Error("recap.risk.level must be low, medium, or high");
 	if (!Array.isArray(recap.files) || recap.files.length === 0)
 		throw new Error("recap.files must list the changed files");
 	if (!Array.isArray(recap.reviewOrder)) throw new Error("recap.reviewOrder must be an array");
 	for (const view of recap.views ?? []) {
-		if (view.type !== "flow") continue;
+		const name = `view "${view.title}"`;
+		if (view.type === "code") {
+			if (typeof view.code !== "string") throw new Error(`${name} (code) needs a code string`);
+			continue;
+		}
+		if (view.type === "table") {
+			if (!Array.isArray(view.columns) || !Array.isArray(view.rows) || !view.rows.every(Array.isArray))
+				throw new Error(`${name} (table) needs columns and rows arrays`);
+			continue;
+		}
+		if (view.type !== "flow") throw new Error(`${name} has unknown type; use flow, code, or table`);
+		if (!Array.isArray(view.nodes) || !Array.isArray(view.edges))
+			throw new Error(`${name} (flow) needs nodes and edges arrays`);
 		const ids = new Set(view.nodes.map((node) => node.id));
 		const bad = view.edges.find((edge) => !ids.has(edge.from) || !ids.has(edge.to));
 		if (bad) throw new Error(`flow "${view.title}" has an edge ${bad.from} -> ${bad.to} to an unknown node`);
@@ -142,6 +158,41 @@ const NODE_H = 54;
 const GAP_MAIN = 64;
 const GAP_CROSS = 18;
 
+const LOOP = 30;
+
+// Draws the loop in the main-axis gap after the node, where no other node sits.
+function selfLoop(p: { x: number; y: number }, vertical: boolean, label?: string): string {
+	const [sx, sy, ex, ey, cx1, cy1, cx2, cy2, lx, ly] = vertical
+		? [
+				p.x + NODE_W * 0.7,
+				p.y + NODE_H,
+				p.x + NODE_W * 0.9,
+				p.y + NODE_H,
+				p.x + NODE_W * 0.7,
+				p.y + NODE_H + LOOP,
+				p.x + NODE_W * 0.9,
+				p.y + NODE_H + LOOP,
+				p.x + NODE_W * 0.8,
+				p.y + NODE_H + LOOP + 10,
+			]
+		: [
+				p.x + NODE_W,
+				p.y + 10,
+				p.x + NODE_W,
+				p.y + 26,
+				p.x + NODE_W + LOOP,
+				p.y + 10,
+				p.x + NODE_W + LOOP,
+				p.y + 26,
+				p.x + NODE_W + LOOP / 2,
+				p.y + 4,
+			];
+	const text = label
+		? `<text class="edge-label" x="${lx}" y="${ly}" text-anchor="middle">${esc(truncate(label, 24))}</text>`
+		: "";
+	return `<path class="edge" d="M${sx} ${sy} C${cx1} ${cy1} ${cx2} ${cy2} ${ex} ${ey}" marker-end="url(#arrow)"/>${text}`;
+}
+
 function flowSvg(view: FlowView): string {
 	const layers = layerNodes(view);
 	const depth = Math.max(0, ...layers.values()) + 1;
@@ -167,7 +218,8 @@ function flowSvg(view: FlowView): string {
 		.map((edge) => {
 			const a = pos.get(edge.from);
 			const b = pos.get(edge.to);
-			if (!a || !b || edge.from === edge.to) return "";
+			if (!a || !b) return "";
+			if (edge.from === edge.to) return selfLoop(a, vertical, edge.label);
 			const [x1, y1, x2, y2] = vertical
 				? [a.x + NODE_W / 2, a.y + NODE_H, b.x + NODE_W / 2, b.y]
 				: [a.x + NODE_W, a.y + NODE_H / 2, b.x, b.y + NODE_H / 2];
@@ -194,7 +246,7 @@ function flowSvg(view: FlowView): string {
 		})
 		.join("");
 
-	const pad = 4;
+	const pad = view.edges.some((edge) => edge.from === edge.to) ? LOOP + 14 : 4;
 	return `<svg class="flow" viewBox="${-pad} ${-pad} ${width + pad * 2} ${height + pad * 2}" width="${width + pad * 2}" role="img" aria-label="${esc(view.title)}"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs>${edges}${nodes}</svg>`;
 }
 
@@ -216,14 +268,20 @@ function viewHtml(view: RecapView): string {
 	return `<figure><h3>${esc(view.title)}</h3>${caption}${body}</figure>`;
 }
 
+// GitHub anchors each file in a PR's Files tab as #diff-<sha256 of the path>.
+function githubFileUrl(recap: Recap, file: string): string {
+	if (recap.source.kind !== "pr" || !recap.source.url) return "";
+	return `${recap.source.url.replace(/\/+$/, "")}/files#diff-${createHash("sha256").update(file).digest("hex")}`;
+}
+
+function changesButton(file: string): string {
+	return `<button hidden data-amp-action="changes" data-amp-file="${esc(file)}">View changes</button>`;
+}
+
 function fileRef(recap: Recap, file: string): string {
-	if (recap.source.inWorkspace) {
-		return `<button hidden data-amp-action="changes" data-amp-file="${esc(file)}">View changes</button>`;
-	}
-	if (recap.source.kind === "pr" && recap.source.url) {
-		return `<a class="small" href="${esc(recap.source.url)}/files">Open on GitHub</a>`;
-	}
-	return "";
+	if (recap.source.inWorkspace) return changesButton(file);
+	const url = githubFileUrl(recap, file);
+	return url ? `<a class="small" href="${esc(url)}">Open on GitHub</a>` : "";
 }
 
 function fileMap(recap: Recap): string {
@@ -240,7 +298,11 @@ function fileMap(recap: Recap): string {
 					const addW = (file.additions / maxChurn) * 100;
 					const delW = (file.deletions / maxChurn) * 100;
 					const summary = file.summary ? `<div class="muted">${esc(file.summary)}</div>` : "";
-					return `<li><div class="file-row"><span class="status ${esc(file.status)}">${esc(file.status)}</span><span class="path"><b>${esc(file.path.slice(file.path.lastIndexOf("/") + 1))}</b></span><span class="churn"><span class="plus">+${file.additions}</span> <span class="minus">−${file.deletions}</span></span></div><div class="bar"><span class="bar-add" style="width:${addW.toFixed(1)}%"></span><span class="bar-del" style="width:${delW.toFixed(1)}%"></span></div>${summary}</li>`;
+					const base = `<b>${esc(file.path.slice(file.path.lastIndexOf("/") + 1))}</b>`;
+					const url = recap.source.inWorkspace ? "" : githubFileUrl(recap, file.path);
+					const name = url ? `<a href="${esc(url)}">${base}</a>` : base;
+					const button = recap.source.inWorkspace ? ` ${changesButton(file.path)}` : "";
+					return `<li><div class="file-row"><span class="status ${esc(file.status)}">${esc(file.status)}</span><span class="path">${name}${button}</span><span class="churn"><span class="plus">+${file.additions}</span> <span class="minus">−${file.deletions}</span></span></div><div class="bar"><span class="bar-add" style="width:${addW.toFixed(1)}%"></span><span class="bar-del" style="width:${delW.toFixed(1)}%"></span></div>${summary}</li>`;
 				})
 				.join("");
 			return `<li class="group"><div class="dir">${esc(dir)}</div><ul>${items}</ul></li>`;

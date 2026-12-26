@@ -27,7 +27,7 @@ Do not post anything to GitHub. If the user also wants a PR comment, tell them a
 | Commit SHA                       | `git show --numstat --format=%B <sha>`                                                                                                                                                         |
 | Range `a..b` or `a...b`          | `git diff --numstat <range>`                                                                                                                                                                   |
 
-- Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD`.
+- Find the default branch name without the remote prefix: `git symbolic-ref --short refs/remotes/origin/HEAD | sed "s#^origin/##"`.
 - Use `--name-status` to get added, deleted, and renamed files. For a PR, `files[].changeType` gives the same data.
 - Set `source.inWorkspace` to `true` only when the diff is this thread's checkout: local changes, or a PR whose
   `headRefOid` equals `git rev-parse HEAD`. Then the page shows "View changes" buttons that open Amp's Changes pane.
@@ -75,8 +75,11 @@ For a tiny diff (one or two files, under about 50 lines), keep the recap short: 
 
 1. Make sure the repository's local exclude file ignores `/.amp/in/`:
    `grep -qxF '/.amp/in/' "$(git rev-parse --git-path info/exclude)" || echo '/.amp/in/' >> "$(git rev-parse --git-path info/exclude)"`.
-2. Call `render_pr_recap` with `outputPath` set to `<workspace root>/.amp/in/artifacts/pr-recap-<slug>.html`, where
-   `<slug>` is the PR number or a short branch or commit name. Fix the data and call it again if it reports an error.
+2. Call `render_pr_recap` with `outputPath` set to
+   `<workspace root>/.amp/in/artifacts/pr-recap-<repo>-<id>-<head7>.html`, where `<repo>` is the repository name,
+   `<id>` is the PR number or a short branch or commit name, and `<head7>` is the first seven characters of the head
+   commit. The name ties the file to the exact code it recaps, so another recap cannot overwrite it. Fix the data and
+   call it again if it reports an error.
 3. When a browser tool such as `agent-browser` is available, open the file and look at it at desktop width and 390px
    wide. Fix overflow, long flow labels, and empty sections. If you cannot check it, say so in your reply.
 4. Publish with the `artifact` tool: `action: "publish"`, `kind: "pages"`, `content_path` set to the file, and a two

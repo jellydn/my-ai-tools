@@ -58,10 +58,29 @@ describe("renderRecap", () => {
 	test("links files to Amp's Changes pane only for the thread's own checkout", () => {
 		const remote = renderRecap(recap());
 		expect(remote).not.toContain('data-amp-action="changes"');
-		expect(remote).toContain('href="https://github.com/acme/shop/pull/42/files"');
+		// GitHub's per-file anchor is sha256 of the path (computed with shasum).
+		const fileUrl =
+			"https://github.com/acme/shop/pull/42/files#diff-b65c63f8b3f860abb3206c55d8c01b1497cd2cf2497c8524ced4c5f5a5fae6d5";
+		expect(remote).toContain(`<a class="small" href="${fileUrl}">Open on GitHub</a>`);
+		expect(remote).toContain(`<a href="${fileUrl}"><b>checkout.ts</b></a>`);
 
 		const local = renderRecap(recap({ source: { kind: "local", label: "feat vs main", inWorkspace: true } }));
 		expect(local).toContain('data-amp-action="changes" data-amp-file="src/checkout.ts"');
+	});
+
+	test("draws a self-edge as a labelled loop", () => {
+		const view = flow(
+			["start", "request", "done"],
+			[
+				["start", "request"],
+				["request", "request"],
+				["request", "done"],
+			],
+		);
+		view.edges[1] = { from: "request", to: "request", label: "retry" };
+		const html = renderRecap(recap({ views: [view] }));
+		expect(html.match(/<path class="edge"/g)).toHaveLength(3);
+		expect(html).toContain(">retry</text>");
 	});
 
 	test("sums churn across files", () => {
@@ -82,6 +101,21 @@ describe("renderRecap", () => {
 describe("validateRecap", () => {
 	test("rejects a flow edge to a missing node", () => {
 		expect(() => validateRecap(recap({ views: [flow(["a"], [["a", "ghost"]])] }))).toThrow(/a -> ghost/);
+	});
+
+	test("rejects a non-http source URL but renders without one", () => {
+		const url = "javascript:alert(1)";
+		expect(() => validateRecap(recap({ source: { kind: "pr", label: "x", url } }))).toThrow(/http or https/);
+		const html = renderRecap(recap({ source: { kind: "pr", label: "x", url: "" } }));
+		expect(html).toContain('<div class="meta small">x');
+		expect(html).not.toContain("Open on GitHub");
+	});
+
+	test("names the missing payload of each view type", () => {
+		const bare = (type: "flow" | "code" | "table") => recap({ views: [{ type, title: "V" } as never] });
+		expect(() => validateRecap(bare("flow"))).toThrow(/view "V" \(flow\) needs nodes and edges/);
+		expect(() => validateRecap(bare("code"))).toThrow(/view "V" \(code\) needs a code string/);
+		expect(() => validateRecap(bare("table"))).toThrow(/view "V" \(table\) needs columns and rows/);
 	});
 
 	test("rejects a recap with no changed files", () => {
