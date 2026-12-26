@@ -17,6 +17,16 @@ fill() {
 	dd if=/dev/zero of="$1/blob" bs=1024 count="$2" status=none
 }
 
+# GNU and BSD differ on relative dates (touch -d, date -d) and find -printf, so
+# compute stamps with whichever date works and read metadata with Perl.
+touch_days_ago() {
+	touch -t "$(date -d "$1 days ago" +%Y%m%d%H%M 2>/dev/null || date -v-"$1"d +%Y%m%d%H%M)" "$2"
+}
+
+tree_state() {
+	find "$FAKE_HOME" "$FAKE_TMP" | sort | perl -MTime::HiRes=lstat -ne 'chomp; my @s = lstat; print "$_ $s[7] $s[9]\n"'
+}
+
 run_survey() {
 	run env HOME="$FAKE_HOME" TMPDIR="$FAKE_TMP" PATH="$FAKE_BIN:/usr/bin:/bin" "$SURVEY" "$@"
 }
@@ -46,14 +56,14 @@ run_survey() {
 @test "survey is read-only, counts only stale acx folders, and repeats its output" {
 	export FAKE_PS="postgres -D $FAKE_TMP/acx-pgtest.Ab12"
 	fill "$FAKE_TMP/acx-pgtest.Ab12" 16
-	touch -d '10 days ago' "$FAKE_TMP/acx-pgtest.Ab12"
+	touch_days_ago 10 "$FAKE_TMP/acx-pgtest.Ab12"
 	fill "$FAKE_TMP/acx-old" 64
 	fill "$FAKE_TMP/acx-new" 64
 	fill "$FAKE_TMP/node-compile-cache" 32
-	touch -d '10 days ago' "$FAKE_TMP/acx-old"
+	touch_days_ago 10 "$FAKE_TMP/acx-old"
 	fill "$FAKE_HOME/.npm/_npx" 128
 	local before
-	before=$(find "$FAKE_HOME" "$FAKE_TMP" -printf '%p %s %T@\n' | sort)
+	before=$(tree_state)
 
 	run_survey
 	[ "$status" -eq 0 ]
@@ -67,7 +77,7 @@ run_survey() {
 
 	run_survey
 	[ "$(grep -v $'^free\t' <<<"$output")" = "$first" ]
-	[ "$(find "$FAKE_HOME" "$FAKE_TMP" -printf '%p %s %T@\n' | sort)" = "$before" ]
+	[ "$(tree_state)" = "$before" ]
 }
 
 @test "survey sums small build folders, skips mise alias symlinks, and lists home only with --home" {

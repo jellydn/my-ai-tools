@@ -19,8 +19,10 @@ TEST_WORKFLOW="$REPO_ROOT/.github/workflows/test.yml"
 }
 
 @test "Windows PowerShell 5.1 installer contains only ASCII source text" {
-    run grep -nP '[^\x00-\x7F]' "$INSTALL_PS1"
-    [ "$status" -eq 1 ]
+    # Perl instead of grep -P, which BSD grep on macOS lacks.
+    run perl -ne 'print "$.: $_" if /[^\x00-\x7F]/' "$INSTALL_PS1"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
 }
 
 @test "Windows dry-run does not install a missing jq dependency" {
@@ -324,8 +326,10 @@ TEST_WORKFLOW="$REPO_ROOT/.github/workflows/test.yml"
             cp "$HOME/.local/bin/ai.exe" "$HOME/original"
             printf "#!/bin/sh\necho new-launcher\n" > "$HOME/release"
             [ "$RESULT" != health ] || printf "#!/bin/sh\nexit 1\n" > "$HOME/release"
-            fixture_sha=$(sha256sum "$HOME/release"); fixture_sha="${fixture_sha%% *}"
-            [ "$RESULT" != checksum ] || fixture_sha=$(printf wrong | sha256sum | cut -d" " -f1)
+            # macOS has shasum in /usr/bin but sha256sum only in /sbin.
+            sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+            fixture_sha=$(sha256 "$HOME/release"); fixture_sha="${fixture_sha%% *}"
+            [ "$RESULT" != checksum ] || fixture_sha=$(printf wrong | sha256 | cut -d" " -f1)
             uname() { [ "$1" != -m ] || { echo x86_64; return; }; builtin command uname "$@"; }
             sleep() { :; }
             curl() {
