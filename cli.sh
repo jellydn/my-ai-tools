@@ -2381,6 +2381,10 @@ try_add_marketplace_repo() {
 		return 0
 	fi
 
+	# The add clones the marketplace into ~/.claude/plugins, so a dry run must
+	# skip it; the caller's execute already logs the planned add.
+	[ "$DRY_RUN" = true ] && return 0
+
 	if claude plugin marketplace add "$owner_repo" 2>/dev/null; then
 		return 0
 	else
