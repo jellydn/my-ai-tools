@@ -391,7 +391,11 @@ handle_qmd_installation_if_needed() {
 	# A Bun global install runs qmd under Bun, which on macOS loads Homebrew's
 	# libsqlite3 and crashes at startup (qmd mcp included) when it is missing.
 	[ "$(uname -s 2>/dev/null)" = Darwin ] || return 0
-	command -v bun &>/dev/null && [ -e "$(bun pm bin -g 2>/dev/null)/qmd" ] || return 0
+	command -v bun &>/dev/null && command -v qmd &>/dev/null || return 0
+	local bun_qmd
+	bun_qmd="$(bun pm bin -g 2>/dev/null)/qmd"
+	[ -e "$bun_qmd" ] || return 0
+	[ "$(resolve_path_target "$(command -v qmd)")" = "$(resolve_path_target "$bun_qmd")" ] || return 0
 	if ! command -v brew &>/dev/null; then
 		log_warning "qmd runs under Bun and needs Homebrew sqlite on macOS; install Homebrew, then run: brew install sqlite"
 		return 0
