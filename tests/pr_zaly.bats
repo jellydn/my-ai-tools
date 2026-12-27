@@ -6,8 +6,8 @@ load helpers
 ZALY_CONFIG="$REPO_ROOT/configs/zaly/config.json"
 
 run_copy_zaly_configs() {
-	env HOME="$1" REPO_ROOT="$REPO_ROOT" bash -c '
-		export DRY_RUN=false YES_TO_ALL=false VERBOSE=false
+	env HOME="$1" REPO_ROOT="$REPO_ROOT" DRY_RUN="${2:-false}" bash -c '
+		export DRY_RUN YES_TO_ALL=false VERBOSE=false
 		source "$REPO_ROOT/cli.sh"
 		copy_zaly_configs
 	'
@@ -65,6 +65,22 @@ JSON
 	[ "$status" -eq 0 ]
 }
 
+@test "copy_zaly_configs dry run leaves an existing config.json untouched" {
+	require_jq
+	local test_home="$BATS_TEST_TMPDIR/zaly-dry-run-home"
+	mkdir -p "$test_home/.config/zaly"
+	printf '{"trust":"always","mcp":{}}\n' >"$test_home/.config/zaly/config.json"
+	cp "$test_home/.config/zaly/config.json" "$BATS_TEST_TMPDIR/zaly-dry-run-before.json"
+
+	run run_copy_zaly_configs "$test_home" true
+
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Would add shared MCP servers"* ]] || false
+	cmp -s "$BATS_TEST_TMPDIR/zaly-dry-run-before.json" "$test_home/.config/zaly/config.json"
+	run ls -A "$test_home/.config/zaly"
+	[ "$output" = "config.json" ]
+}
+
 @test "copy_zaly_configs leaves an invalid existing config.json unchanged" {
 	require_jq
 	local test_home="$BATS_TEST_TMPDIR/zaly-invalid-home"
@@ -74,7 +90,7 @@ JSON
 	run run_copy_zaly_configs "$test_home"
 
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"left it unchanged"* ]]
+	[[ "$output" == *"left it unchanged"* ]] || false
 	run cat "$test_home/.config/zaly/config.json"
 	[ "$output" = "{ not json" ]
 	run find "$test_home/.config/zaly" -name '.config.json.my-ai-tools.*'
