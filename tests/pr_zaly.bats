@@ -121,3 +121,24 @@ JSON
 	run jq -c 'del(."$schema")' "$output_repo/configs/zaly/config.json"
 	[ "$output" = '{"mcp":{"qmd":{"type":"stdio","command":"qmd","args":["mcp"]}}}' ]
 }
+
+@test "generate_zaly_configs round-trips the repo config.json in Biome format" {
+	require_jq
+	[ -x "$REPO_ROOT/node_modules/.bin/biome" ] || skip "biome not installed"
+	local test_home="$BATS_TEST_TMPDIR/zaly-roundtrip-home"
+	local output_repo="$BATS_TEST_TMPDIR/zaly-roundtrip-repo"
+	mkdir -p "$test_home/.config/zaly" "$output_repo"
+	jq '. + {trust: "always"}' "$ZALY_CONFIG" >"$test_home/.config/zaly/config.json"
+	cp "$REPO_ROOT/biome.json" "$REPO_ROOT/.gitignore" "$output_repo/"
+	ln -s "$REPO_ROOT/node_modules" "$output_repo/node_modules"
+
+	run env HOME="$test_home" REPO_ROOT="$REPO_ROOT" OUTPUT_REPO="$output_repo" bash -c '
+		export DRY_RUN=false VERBOSE=false
+		source "$REPO_ROOT/generate.sh"
+		SCRIPT_DIR="$OUTPUT_REPO"
+		generate_zaly_configs
+	'
+
+	[ "$status" -eq 0 ]
+	diff "$ZALY_CONFIG" "$output_repo/configs/zaly/config.json"
+}

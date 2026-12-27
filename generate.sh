@@ -537,18 +537,24 @@ generate_zaly_configs() {
 	log_info "Generating Zaly configs..."
 
 	local zaly_config="$HOME/.config/zaly/config.json"
+	# Export only the MCP servers; the rest holds machine-local trust and resource choices.
+	local exported formatted biome
 	if [ ! -f "$zaly_config" ]; then
 		log_warning "Zaly config.json not found: $zaly_config"
-		return 0
-	fi
-
-	# Export only the MCP servers; the rest holds machine-local trust and resource choices.
-	local exported
-	if ! exported=$(jq --tab '{"$schema": "https://zaly.dev/schemas/config.schema.json", mcp: (.mcp // {})}' "$zaly_config"); then
+	elif ! exported=$(jq --tab '{"$schema": "https://zaly.dev/schemas/config.schema.json", mcp: (.mcp // {})}' "$zaly_config"); then
 		log_warning "Could not read Zaly config.json: $zaly_config"
 	elif [ "$DRY_RUN" = true ]; then
 		log_info "[DRY RUN] Would export MCP servers from $zaly_config to configs/zaly/config.json"
 	else
+		# jq expands short arrays onto many lines, which biome ci rejects.
+		biome="$SCRIPT_DIR/node_modules/.bin/biome"
+		[ -x "$biome" ] || biome=$(command -v biome || true)
+		if [ -n "$biome" ] && formatted=$(cd "$SCRIPT_DIR" && printf '%s\n' "$exported" |
+			"$biome" format --stdin-file-path=configs/zaly/config.json 2>/dev/null); then
+			exported="$formatted"
+		else
+			log_warning "Could not format with Biome; run 'biome check --write configs/zaly/config.json' after export"
+		fi
 		mkdir -p "$SCRIPT_DIR/configs/zaly"
 		printf '%s\n' "$exported" >"$SCRIPT_DIR/configs/zaly/config.json"
 		log_success "Zaly MCP servers exported"
