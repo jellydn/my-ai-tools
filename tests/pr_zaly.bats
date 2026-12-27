@@ -97,7 +97,7 @@ JSON
 	local test_home="$BATS_TEST_TMPDIR/zaly-invalid-home"
 	mkdir -p "$test_home/.config/zaly"
 	local input
-	for input in '{ not json' '{} {}' '[]' '  '; do
+	for input in '{ not json' '{} {}' '[]' 'null' '  '; do
 		printf '%s\n' "$input" >"$test_home/.config/zaly/config.json"
 
 		run run_copy_zaly_configs "$test_home"
