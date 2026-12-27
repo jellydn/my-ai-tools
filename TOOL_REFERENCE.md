@@ -8,7 +8,7 @@ workflow.
 
 - 🚀 **One-line installer** - Get started in seconds
 - 🔄 **Bidirectional sync** - Install configs or export your current setup
-- 🤖 **Multiple AI tools** - Claude Code, OpenCode, fx, Muse Code, Amp, CCS, Devin, Kimi Code, Gemini, Antigravity, Grok, MiMo-Code, Qoder CLI, DeepSeek Harness, Kiro CLI, Delta, Hunk, Codiff, ctx, Open Code Review, Reasonix, and more
+- 🤖 **Multiple AI tools** - Claude Code, OpenCode, fx, Muse Code, Amp, CCS, Devin, Kimi Code, Gemini, Antigravity, Grok, MiMo-Code, Qoder CLI, DeepSeek Harness, Kiro CLI, Delta, Hunk, Codiff, ctx, Open Code Review, Reasonix, Zaly, and more
 - 🔌 **MCP Server integration** - Context7, Sequential-thinking, qmd, codebase-memory-mcp, agentmemory, sem, ctx
 - 🎯 **Custom agents & skills** - Pre-configured for maximum productivity
 - 🤝 **Agent Teams** - Coordinate specialized agents for complex workflows (code review, testing, docs)
@@ -69,6 +69,7 @@ The lead hands off exact skill paths plus `OBJECTIVE / FILES / INTERFACES / CONS
 | **DeepSeek Harness** | context7, sequential-thinking, qmd, fff, sem, ctx                                                                     | Cordis plugin composition; global `AGENTS.md`; native DeepSeek model route                                                                                                                                                                      |
 | **Kiro CLI**    | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | Steering files (AGENTS.md), slash commands, MCP servers, ACP. Plannotator agent is manual (`plannotator-review`, `plannotator-annotate`)                                                                                                       |
 | **Reasonix**    | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | DeepSeek-native; prefix-cache loop; `[[plugins]]` MCP in config.toml; ACP (`reasonix acp`); `REASONIX.md`/`AGENTS.md` memory; Cobalt theme staged (custom `themes/cobalt/theme.json`)                                                                                            |
+| **Zaly**        | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | MCP through Code Mode (`mcp` in `~/.config/zaly/config.json`); global `AGENTS.md`; shared skills from `~/.agents/skills` |
 | **Delta**       | — (desktop app — model providers are configured in settings)                                                              | Personal rules (`~/.config/delta/AGENTS.md`), isolated checkouts, collaborative threads                                                                                                                                                        |
 | **Codiff**      | — (desktop app — uses configured agent backend via settings)                                                               | —                                                                                                                                                                                                                                              |
 
@@ -2007,6 +2008,48 @@ pi
 
 # Run a task non-interactively
 pi "Refactor this function to be more readable"
+```
+
+</details>
+
+---
+
+## 🪁 Zaly (Optional)
+
+Terminal coding agent with instant session resume, a native terminal UI, and TypeScript plugins. [Homepage](https://zaly.dev/) ([GitHub](https://github.com/folke/zaly))
+
+<details>
+<summary><strong>Installation & Configuration</strong></summary>
+
+### Installation
+
+```bash
+npm install -g @zaly/cli
+```
+
+Zaly needs Node.js 22.18.0+ or Bun 1.4.5+. `./cli.sh --yes` installs it by default, like Pi.
+
+### Configuration
+
+Zaly reads user configuration from `~/.config/zaly/` and project configuration from `.zaly/config.json`.
+
+Located in [`configs/zaly/`](configs/zaly/):
+
+- [`config.json`](configs/zaly/config.json) - The shared MCP servers, in Zaly's `mcp` format
+- [`AGENTS.md`](configs/zaly/AGENTS.md) - Global instructions
+
+The installer copies `config.json` only when `~/.config/zaly/config.json` does not exist. Zaly also saves project trust, model, and resource choices in that file, so on a machine that already has it, the installer adds the shared MCP servers and keeps every other setting. A server you defined with the same name wins. `./generate.sh` exports only the `mcp` block.
+
+Zaly finds the shared skills in `~/.agents/skills` without a symlink. Zaly calls MCP tools through Code Mode: the agent searches for tools on demand instead of loading every schema into the prompt.
+
+### Usage
+
+```bash
+# Start Zaly in a project (resumes its last session)
+zaly
+
+# Run a task non-interactively
+zaly -p "Refactor this function to be more readable"
 ```
 
 </details>

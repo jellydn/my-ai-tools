@@ -1,0 +1,107 @@
+#!/usr/bin/env bats
+# Tests for configs/zaly/ and the Zaly install and export paths
+
+load helpers
+
+ZALY_CONFIG="$REPO_ROOT/configs/zaly/config.json"
+
+run_copy_zaly_configs() {
+	env HOME="$1" REPO_ROOT="$REPO_ROOT" bash -c '
+		export DRY_RUN=false YES_TO_ALL=false VERBOSE=false
+		source "$REPO_ROOT/cli.sh"
+		copy_zaly_configs
+	'
+}
+
+@test "configs/zaly/config.json defines every shared registry MCP server as stdio" {
+	require_jq
+	run jq -n -e --slurpfile zaly "$ZALY_CONFIG" --slurpfile registry "$REPO_ROOT/configs/mcp-registry.json" '
+		($registry[0].mcpServers | keys) == ($zaly[0].mcp | keys)
+		and all($zaly[0].mcp[]; .type == "stdio")
+		and all($registry[0].mcpServers | to_entries[];
+			$zaly[0].mcp[.key].command == .value.command and $zaly[0].mcp[.key].args == .value.args)
+	'
+	[ "$status" -eq 0 ]
+}
+
+@test "copy_zaly_configs installs config.json and AGENTS.md on a fresh machine" {
+	require_jq
+	local test_home="$BATS_TEST_TMPDIR/zaly-fresh-home"
+	mkdir -p "$test_home/.config/zaly"
+
+	run run_copy_zaly_configs "$test_home"
+
+	[ "$status" -eq 0 ]
+	cmp -s "$ZALY_CONFIG" "$test_home/.config/zaly/config.json"
+	cmp -s "$REPO_ROOT/configs/zaly/AGENTS.md" "$test_home/.config/zaly/AGENTS.md"
+}
+
+@test "copy_zaly_configs keeps user settings and user MCP servers in an existing config.json" {
+	require_jq
+	local test_home="$BATS_TEST_TMPDIR/zaly-existing-home"
+	mkdir -p "$test_home/.config/zaly"
+	cat >"$test_home/.config/zaly/config.json" <<'JSON'
+{
+	"trust": "always",
+	"model": "anthropic/claude-sonnet",
+	"mcp": {
+		"qmd": { "type": "stdio", "command": "my-qmd", "args": [] },
+		"linear": { "type": "http", "url": "https://mcp.linear.app/mcp" }
+	}
+}
+JSON
+
+	run run_copy_zaly_configs "$test_home"
+
+	[ "$status" -eq 0 ]
+	run jq -e '
+		.trust == "always"
+		and .model == "anthropic/claude-sonnet"
+		and .mcp.qmd.command == "my-qmd"
+		and .mcp.linear.url == "https://mcp.linear.app/mcp"
+		and .mcp.context7.command == "npx"
+		and .mcp.sem.command == "sem-mcp"
+	' "$test_home/.config/zaly/config.json"
+	[ "$status" -eq 0 ]
+}
+
+@test "copy_zaly_configs leaves an invalid existing config.json unchanged" {
+	require_jq
+	local test_home="$BATS_TEST_TMPDIR/zaly-invalid-home"
+	mkdir -p "$test_home/.config/zaly"
+	printf '{ not json\n' >"$test_home/.config/zaly/config.json"
+
+	run run_copy_zaly_configs "$test_home"
+
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"left it unchanged"* ]]
+	run cat "$test_home/.config/zaly/config.json"
+	[ "$output" = "{ not json" ]
+	run find "$test_home/.config/zaly" -name '.config.json.my-ai-tools.*'
+	[ -z "$output" ]
+}
+
+@test "generate_zaly_configs exports only the MCP servers" {
+	require_jq
+	local test_home="$BATS_TEST_TMPDIR/zaly-generate-home"
+	local output_repo="$BATS_TEST_TMPDIR/zaly-output-repo"
+	mkdir -p "$test_home/.config/zaly" "$output_repo"
+	cat >"$test_home/.config/zaly/config.json" <<'JSON'
+{
+	"trust": "always",
+	"resources": { "/Users/me/project/.zaly": { "enabled": true } },
+	"mcp": { "qmd": { "type": "stdio", "command": "qmd", "args": ["mcp"] } }
+}
+JSON
+
+	run env HOME="$test_home" REPO_ROOT="$REPO_ROOT" OUTPUT_REPO="$output_repo" bash -c '
+		export DRY_RUN=false VERBOSE=false
+		source "$REPO_ROOT/generate.sh"
+		SCRIPT_DIR="$OUTPUT_REPO"
+		generate_zaly_configs
+	'
+
+	[ "$status" -eq 0 ]
+	run jq -c 'del(."$schema")' "$output_repo/configs/zaly/config.json"
+	[ "$output" = '{"mcp":{"qmd":{"type":"stdio","command":"qmd","args":["mcp"]}}}' ]
+}

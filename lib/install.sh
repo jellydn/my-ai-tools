@@ -558,6 +558,11 @@ install_omp() {
 		"npm install -g @oh-my-pi/pi-coding-agent"
 }
 
+install_zaly() {
+	install_npm_tool "Zaly" "zaly" "@zaly/cli" \
+		"npm install -g @zaly/cli"
+}
+
 is_commandcode_installed() {
 	command -v cmd &>/dev/null
 }
