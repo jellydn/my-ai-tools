@@ -541,9 +541,9 @@ generate_zaly_configs() {
 	local exported formatted biome
 	if [ ! -f "$zaly_config" ]; then
 		log_warning "Zaly config.json not found: $zaly_config"
-	# -e with select fails on empty or non-object input, which jq otherwise accepts silently.
-	elif ! exported=$(jq -e --tab 'select(type == "object") | {"$schema": "https://zaly.dev/schemas/config.schema.json", mcp: (.mcp // {})}' "$zaly_config"); then
-		log_warning "Zaly config.json is not a JSON object; kept configs/zaly/config.json: $zaly_config"
+	# Slurp and require one object: jq otherwise accepts empty input or several values silently.
+	elif ! exported=$(jq -e -s --tab 'select(length == 1 and (.[0] | type) == "object") | .[0] | {"$schema": "https://zaly.dev/schemas/config.schema.json", mcp: (.mcp // {})}' "$zaly_config"); then
+		log_warning "Zaly config.json is not one JSON object; kept configs/zaly/config.json: $zaly_config"
 	elif [ "$DRY_RUN" = true ]; then
 		log_info "[DRY RUN] Would export MCP servers from $zaly_config to configs/zaly/config.json"
 	else

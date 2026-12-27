@@ -92,20 +92,22 @@ JSON
 	[ "$output" = "config.json" ]
 }
 
-@test "copy_zaly_configs leaves an invalid existing config.json unchanged" {
+@test "copy_zaly_configs leaves an existing config.json unchanged unless it is one JSON object" {
 	require_jq
 	local test_home="$BATS_TEST_TMPDIR/zaly-invalid-home"
 	mkdir -p "$test_home/.config/zaly"
-	printf '{ not json\n' >"$test_home/.config/zaly/config.json"
+	local input
+	for input in '{ not json' '{} {}' '[]' '  '; do
+		printf '%s\n' "$input" >"$test_home/.config/zaly/config.json"
 
-	run run_copy_zaly_configs "$test_home"
+		run run_copy_zaly_configs "$test_home"
 
-	[ "$status" -eq 0 ]
-	[[ "$output" == *"left it unchanged"* ]] || false
-	run cat "$test_home/.config/zaly/config.json"
-	[ "$output" = "{ not json" ]
-	run find "$test_home/.config/zaly" -name '.config.json.my-ai-tools.*'
-	[ -z "$output" ]
+		[ "$status" -eq 0 ]
+		[[ "$output" == *"left it unchanged"* ]] || false
+		[ "$(cat "$test_home/.config/zaly/config.json")" = "$input" ]
+		run find "$test_home/.config/zaly" -name '.config.json.my-ai-tools.*'
+		[ -z "$output" ]
+	done
 }
 
 @test "generate_zaly_configs exports only the MCP servers, and the commands" {
@@ -135,24 +137,27 @@ JSON
 	[ "$(cat "$output_repo/configs/zaly/commands/mine.md")" = "# my command" ]
 }
 
-@test "generate_zaly_configs keeps the repo config when the Zaly config is empty" {
+@test "generate_zaly_configs keeps the repo config unless the Zaly config is one JSON object" {
 	require_jq
-	local test_home="$BATS_TEST_TMPDIR/zaly-empty-home"
-	local output_repo="$BATS_TEST_TMPDIR/zaly-empty-repo"
+	local test_home="$BATS_TEST_TMPDIR/zaly-bad-home"
+	local output_repo="$BATS_TEST_TMPDIR/zaly-bad-repo"
 	mkdir -p "$test_home/.config/zaly" "$output_repo/configs/zaly"
-	printf '  \n' >"$test_home/.config/zaly/config.json"
-	printf '{"mcp":{"keep":{}}}\n' >"$output_repo/configs/zaly/config.json"
+	local input
+	for input in '  ' '{} {}' '[]' 'null'; do
+		printf '%s\n' "$input" >"$test_home/.config/zaly/config.json"
+		printf '{"mcp":{"keep":{}}}\n' >"$output_repo/configs/zaly/config.json"
 
-	run env HOME="$test_home" REPO_ROOT="$REPO_ROOT" OUTPUT_REPO="$output_repo" bash -c '
-		export DRY_RUN=false VERBOSE=false
-		source "$REPO_ROOT/generate.sh"
-		SCRIPT_DIR="$OUTPUT_REPO"
-		generate_zaly_configs
-	'
+		run env HOME="$test_home" REPO_ROOT="$REPO_ROOT" OUTPUT_REPO="$output_repo" bash -c '
+			export DRY_RUN=false VERBOSE=false
+			source "$REPO_ROOT/generate.sh"
+			SCRIPT_DIR="$OUTPUT_REPO"
+			generate_zaly_configs
+		'
 
-	[ "$status" -eq 0 ]
-	[[ "$output" != *"Zaly MCP servers exported"* ]] || false
-	[ "$(cat "$output_repo/configs/zaly/config.json")" = '{"mcp":{"keep":{}}}' ]
+		[ "$status" -eq 0 ]
+		[[ "$output" != *"Zaly MCP servers exported"* ]] || false
+		[ "$(cat "$output_repo/configs/zaly/config.json")" = '{"mcp":{"keep":{}}}' ]
+	done
 }
 
 @test "generate_zaly_configs round-trips the repo config.json in Biome format" {

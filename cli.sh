@@ -1890,8 +1890,10 @@ copy_zaly_configs() {
 	else
 		local merged_config
 		merged_config=$(execute_quoted mktemp "$zaly_dir/.config.json.my-ai-tools.XXXXXX") || return 1
-		# User-defined servers with the same name win over the repo defaults.
-		if jq --slurpfile repo "$repo_config" '.mcp = ($repo[0].mcp + (.mcp // {}))' \
+		# User-defined servers with the same name win over the repo defaults. Slurp and
+		# require one object, so empty input or several values leave the file unchanged.
+		if jq -e -s --slurpfile repo "$repo_config" \
+			'select(length == 1 and (.[0] | type) == "object") | .[0] | .mcp = ($repo[0].mcp + (.mcp // {}))' \
 			"$zaly_config" >"$merged_config" && execute_quoted mv -f "$merged_config" "$zaly_config"; then
 			log_success "Shared MCP servers added to existing Zaly config.json"
 		else
