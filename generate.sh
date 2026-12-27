@@ -559,6 +559,10 @@ generate_zaly_configs() {
 		printf '%s\n' "$exported" >"$SCRIPT_DIR/configs/zaly/config.json"
 		log_success "Zaly MCP servers exported"
 	fi
+
+	if [ -d "$HOME/.config/zaly/commands" ]; then
+		copy_directory "$HOME/.config/zaly/commands" "$SCRIPT_DIR/configs/zaly/commands"
+	fi
 }
 
 generate_omp_configs() {

@@ -8,4 +8,7 @@ Add Zaly as a default supported agent, installed and configured like Pi.
   `configs/zaly/config.json` (shared MCP servers) and `AGENTS.md` to `~/.config/zaly/`.
 - An existing `config.json` keeps its trust, model, and resource settings; the installer only
   adds the shared MCP servers, and user servers with the same name win.
-- `./generate.sh` exports only the `mcp` block, so local project paths stay out of the repo.
+- Pi's custom agents (code reviewer, security audit, test generator, documentation writer, AI slop
+  remover) install as Zaly slash commands in `~/.config/zaly/commands/`, merged with user commands.
+- `./generate.sh` exports only the `mcp` block, formatted with Biome, so local project paths stay out
+  of the repo, and exports the commands.

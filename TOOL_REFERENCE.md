@@ -69,7 +69,7 @@ The lead hands off exact skill paths plus `OBJECTIVE / FILES / INTERFACES / CONS
 | **DeepSeek Harness** | context7, sequential-thinking, qmd, fff, sem, ctx                                                                     | Cordis plugin composition; global `AGENTS.md`; native DeepSeek model route                                                                                                                                                                      |
 | **Kiro CLI**    | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | Steering files (AGENTS.md), slash commands, MCP servers, ACP. Plannotator agent is manual (`plannotator-review`, `plannotator-annotate`)                                                                                                       |
 | **Reasonix**    | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | DeepSeek-native; prefix-cache loop; `[[plugins]]` MCP in config.toml; ACP (`reasonix acp`); `REASONIX.md`/`AGENTS.md` memory; Cobalt theme staged (custom `themes/cobalt/theme.json`)                                                                                            |
-| **Zaly**        | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | MCP through Code Mode (`mcp` in `~/.config/zaly/config.json`); global `AGENTS.md`; shared skills from `~/.agents/skills` |
+| **Zaly**        | context7, sequential-thinking, qmd, codebase-memory-mcp, agentmemory, fff, react-grab-mcp, logpilot, sem, ctx              | MCP through Code Mode (`mcp` in `~/.config/zaly/config.json`); global `AGENTS.md`; Pi agents as `/code-reviewer`-style commands; shared skills from `~/.agents/skills` |
 | **Delta**       | — (desktop app — model providers are configured in settings)                                                              | Personal rules (`~/.config/delta/AGENTS.md`), isolated checkouts, collaborative threads                                                                                                                                                        |
 | **Codiff**      | — (desktop app — uses configured agent backend via settings)                                                               | —                                                                                                                                                                                                                                              |
 
@@ -2037,10 +2037,25 @@ Located in [`configs/zaly/`](configs/zaly/):
 
 - [`config.json`](configs/zaly/config.json) - The shared MCP servers, in Zaly's `mcp` format
 - [`AGENTS.md`](configs/zaly/AGENTS.md) - Global instructions
+- [`commands/`](configs/zaly/commands/) - Pi's custom agents as slash commands
 
-The installer copies `config.json` only when `~/.config/zaly/config.json` does not exist. Zaly also saves project trust, model, and resource choices in that file, so on a machine that already has it, the installer adds the shared MCP servers and keeps every other setting. A server you defined with the same name wins. `./generate.sh` exports only the `mcp` block.
+The installer copies `config.json` only when `~/.config/zaly/config.json` does not exist. Zaly also saves project trust, model, and resource choices in that file, so on a machine that already has it, the installer adds the shared MCP servers and keeps every other setting. A server you defined with the same name wins. `./generate.sh` exports only the `mcp` block, formatted with Biome, and the commands.
 
 Zaly finds the shared skills in `~/.agents/skills` without a symlink. Zaly calls MCP tools through Code Mode: the agent searches for tools on demand instead of loading every schema into the prompt.
+
+### Commands
+
+Zaly has no subagent roles, so Pi's custom agents become [command templates](https://zaly.dev/extend/commands) in `~/.config/zaly/commands/`. Each one takes an optional target and works on the current changes without one. The installer merges them with your own commands.
+
+| Command                 | Purpose                                                     | Edits files |
+| ----------------------- | ----------------------------------------------------------- | ----------- |
+| `/code-reviewer`        | Review code for quality, security, and best practices       | No          |
+| `/security-audit`       | Audit code for security vulnerabilities                     | No          |
+| `/test-generator`       | Generate tests for code changes                             | Yes         |
+| `/documentation-writer` | Create documentation for code and APIs                      | Yes         |
+| `/ai-slop-remover`      | Remove AI-generated patterns that do not match the codebase | Yes         |
+
+The read-only limits are instructions in the prompt; Zaly's [permissions](https://zaly.dev/config/permissions) still decide what tools may do. Pi's `fusion-lead` and `fusion-executor` are not ported, because they need Pi's subagent tool allowlists. Use the shared `orchestrating-fusion` skill instead.
 
 ### Usage
 

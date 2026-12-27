@@ -24,7 +24,7 @@ run_copy_zaly_configs() {
 	[ "$status" -eq 0 ]
 }
 
-@test "copy_zaly_configs installs config.json and AGENTS.md on a fresh machine" {
+@test "copy_zaly_configs installs config.json, AGENTS.md, and commands on a fresh machine" {
 	require_jq
 	local test_home="$BATS_TEST_TMPDIR/zaly-fresh-home"
 	mkdir -p "$test_home/.config/zaly"
@@ -34,12 +34,14 @@ run_copy_zaly_configs() {
 	[ "$status" -eq 0 ]
 	cmp -s "$ZALY_CONFIG" "$test_home/.config/zaly/config.json"
 	cmp -s "$REPO_ROOT/configs/zaly/AGENTS.md" "$test_home/.config/zaly/AGENTS.md"
+	diff -r "$REPO_ROOT/configs/zaly/commands" "$test_home/.config/zaly/commands"
 }
 
-@test "copy_zaly_configs keeps user settings and user MCP servers in an existing config.json" {
+@test "copy_zaly_configs keeps user settings, MCP servers, and commands in an existing setup" {
 	require_jq
 	local test_home="$BATS_TEST_TMPDIR/zaly-existing-home"
-	mkdir -p "$test_home/.config/zaly"
+	mkdir -p "$test_home/.config/zaly/commands"
+	printf '# my command\n' >"$test_home/.config/zaly/commands/mine.md"
 	cat >"$test_home/.config/zaly/config.json" <<'JSON'
 {
 	"trust": "always",
@@ -63,6 +65,8 @@ JSON
 		and .mcp.sem.command == "sem-mcp"
 	' "$test_home/.config/zaly/config.json"
 	[ "$status" -eq 0 ]
+	[ "$(cat "$test_home/.config/zaly/commands/mine.md")" = "# my command" ]
+	[ -f "$test_home/.config/zaly/commands/code-reviewer.md" ]
 }
 
 @test "copy_zaly_configs dry run leaves an existing config.json untouched" {
@@ -97,11 +101,12 @@ JSON
 	[ -z "$output" ]
 }
 
-@test "generate_zaly_configs exports only the MCP servers" {
+@test "generate_zaly_configs exports only the MCP servers, and the commands" {
 	require_jq
 	local test_home="$BATS_TEST_TMPDIR/zaly-generate-home"
 	local output_repo="$BATS_TEST_TMPDIR/zaly-output-repo"
-	mkdir -p "$test_home/.config/zaly" "$output_repo"
+	mkdir -p "$test_home/.config/zaly/commands" "$output_repo"
+	printf '# my command\n' >"$test_home/.config/zaly/commands/mine.md"
 	cat >"$test_home/.config/zaly/config.json" <<'JSON'
 {
 	"trust": "always",
@@ -120,6 +125,7 @@ JSON
 	[ "$status" -eq 0 ]
 	run jq -c 'del(."$schema")' "$output_repo/configs/zaly/config.json"
 	[ "$output" = '{"mcp":{"qmd":{"type":"stdio","command":"qmd","args":["mcp"]}}}' ]
+	[ "$(cat "$output_repo/configs/zaly/commands/mine.md")" = "# my command" ]
 }
 
 @test "generate_zaly_configs round-trips the repo config.json in Biome format" {

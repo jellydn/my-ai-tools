@@ -1902,6 +1902,12 @@ copy_zaly_configs() {
 
 	copy_config_file "$SCRIPT_DIR/configs/zaly/AGENTS.md" "$zaly_dir/" || true
 
+	# Pi's role agents as slash commands; merge so the user's own commands stay.
+	if [ -d "$SCRIPT_DIR/configs/zaly/commands" ]; then
+		safe_copy_dir "$SCRIPT_DIR/configs/zaly/commands" "$zaly_dir/commands"
+		log_success "Zaly commands copied"
+	fi
+
 	log_success "Zaly configs copied"
 }
 
