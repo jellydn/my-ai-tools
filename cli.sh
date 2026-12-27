@@ -1902,11 +1902,15 @@ copy_zaly_configs() {
 
 	copy_config_file "$SCRIPT_DIR/configs/zaly/AGENTS.md" "$zaly_dir/" || true
 
-	# Pi's role agents as slash commands; merge so the user's own commands stay.
-	if [ -d "$SCRIPT_DIR/configs/zaly/commands" ]; then
-		safe_copy_dir "$SCRIPT_DIR/configs/zaly/commands" "$zaly_dir/commands"
-		log_success "Zaly commands copied"
-	fi
+	# Pi's role agents as slash commands. Other user commands stay; a user file with a
+	# bundled name is replaced and kept as <name>.md.bak, which Zaly does not load.
+	local command_file
+	for command_file in "$SCRIPT_DIR/configs/zaly/commands"/*.md; do
+		[ -f "$command_file" ] || continue
+		# Skip unchanged files so a rerun does not replace the user's .bak with the bundled copy.
+		cmp -s "$command_file" "$zaly_dir/commands/$(basename "$command_file")" && continue
+		copy_config_file "$command_file" "$zaly_dir/commands/" || true
+	done
 
 	log_success "Zaly configs copied"
 }

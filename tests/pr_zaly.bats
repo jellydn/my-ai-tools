@@ -42,6 +42,7 @@ run_copy_zaly_configs() {
 	local test_home="$BATS_TEST_TMPDIR/zaly-existing-home"
 	mkdir -p "$test_home/.config/zaly/commands"
 	printf '# my command\n' >"$test_home/.config/zaly/commands/mine.md"
+	printf '# my reviewer\n' >"$test_home/.config/zaly/commands/code-reviewer.md"
 	cat >"$test_home/.config/zaly/config.json" <<'JSON'
 {
 	"trust": "always",
@@ -66,7 +67,13 @@ JSON
 	' "$test_home/.config/zaly/config.json"
 	[ "$status" -eq 0 ]
 	[ "$(cat "$test_home/.config/zaly/commands/mine.md")" = "# my command" ]
-	[ -f "$test_home/.config/zaly/commands/code-reviewer.md" ]
+	cmp -s "$REPO_ROOT/configs/zaly/commands/code-reviewer.md" "$test_home/.config/zaly/commands/code-reviewer.md"
+	[ "$(cat "$test_home/.config/zaly/commands/code-reviewer.md.bak")" = "# my reviewer" ]
+
+	# A rerun must not replace the user's backup with the bundled copy.
+	run run_copy_zaly_configs "$test_home"
+	[ "$status" -eq 0 ]
+	[ "$(cat "$test_home/.config/zaly/commands/code-reviewer.md.bak")" = "# my reviewer" ]
 }
 
 @test "copy_zaly_configs dry run leaves an existing config.json untouched" {
@@ -126,6 +133,26 @@ JSON
 	run jq -c 'del(."$schema")' "$output_repo/configs/zaly/config.json"
 	[ "$output" = '{"mcp":{"qmd":{"type":"stdio","command":"qmd","args":["mcp"]}}}' ]
 	[ "$(cat "$output_repo/configs/zaly/commands/mine.md")" = "# my command" ]
+}
+
+@test "generate_zaly_configs keeps the repo config when the Zaly config is empty" {
+	require_jq
+	local test_home="$BATS_TEST_TMPDIR/zaly-empty-home"
+	local output_repo="$BATS_TEST_TMPDIR/zaly-empty-repo"
+	mkdir -p "$test_home/.config/zaly" "$output_repo/configs/zaly"
+	printf '  \n' >"$test_home/.config/zaly/config.json"
+	printf '{"mcp":{"keep":{}}}\n' >"$output_repo/configs/zaly/config.json"
+
+	run env HOME="$test_home" REPO_ROOT="$REPO_ROOT" OUTPUT_REPO="$output_repo" bash -c '
+		export DRY_RUN=false VERBOSE=false
+		source "$REPO_ROOT/generate.sh"
+		SCRIPT_DIR="$OUTPUT_REPO"
+		generate_zaly_configs
+	'
+
+	[ "$status" -eq 0 ]
+	[[ "$output" != *"Zaly MCP servers exported"* ]] || false
+	[ "$(cat "$output_repo/configs/zaly/config.json")" = '{"mcp":{"keep":{}}}' ]
 }
 
 @test "generate_zaly_configs round-trips the repo config.json in Biome format" {

@@ -2039,13 +2039,13 @@ Located in [`configs/zaly/`](configs/zaly/):
 - [`AGENTS.md`](configs/zaly/AGENTS.md) - Global instructions
 - [`commands/`](configs/zaly/commands/) - Pi's custom agents as slash commands
 
-The installer copies `config.json` only when `~/.config/zaly/config.json` does not exist. Zaly also saves project trust, model, and resource choices in that file, so on a machine that already has it, the installer adds the shared MCP servers and keeps every other setting. A server you defined with the same name wins. `./generate.sh` exports only the `mcp` block, formatted with Biome, and the commands.
+The installer copies `config.json` only when `~/.config/zaly/config.json` does not exist. Zaly also saves project trust, model, and resource choices in that file, so on a machine that already has it, the installer adds the shared MCP servers and keeps every other setting. A server you defined with the same name wins. When the existing file is not valid JSON or `jq` is missing, the installer leaves the file unchanged and adds no servers; fix the file or install `jq`, then run `./cli.sh` again. `./generate.sh` exports only the `mcp` block, formatted with Biome, and the commands.
 
 Zaly finds the shared skills in `~/.agents/skills` without a symlink. Zaly calls MCP tools through Code Mode: the agent searches for tools on demand instead of loading every schema into the prompt.
 
 ### Commands
 
-Zaly has no subagent roles, so Pi's custom agents become [command templates](https://zaly.dev/extend/commands) in `~/.config/zaly/commands/`. Each one takes an optional target and works on the current changes without one. The installer merges them with your own commands.
+Zaly has no subagent roles, so Pi's custom agents become [command templates](https://zaly.dev/extend/commands) in `~/.config/zaly/commands/`. Each one takes an optional target and works on the current changes without one. Your other commands stay. If you have a command with one of these names, the installer replaces it and keeps your version as `<name>.md.bak`, which Zaly does not load.
 
 | Command                 | Purpose                                                     | Edits files |
 | ----------------------- | ----------------------------------------------------------- | ----------- |
