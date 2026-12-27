@@ -22,7 +22,7 @@
    OPENAI_BASE_URL=https://openrouter.ai/api/v1
    OPENAI_API_KEY=sk-or-v1-your-key-here
    OPENAI_MODEL=openrouter/free
-   OPENAI_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b:free
+   OPENAI_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b
    ```
 
 3. Load env and run (Bun):
@@ -58,13 +58,13 @@ Browse [OpenRouter models](https://openrouter.ai/models) or the curated **[Free 
 1. **Embeddings** — ranks repository chunks before LLM analysis (`OPENAI_EMBEDDING_MODEL`).
 2. **Chat completions** — extracts preferences as JSON (`OPENAI_MODEL`, `response_format: json_object` in `lib/code-taste/profile.ts`).
 
-### Recommended free stack (matches `.env.example`)
+### Recommended low-cost stack (matches `.env.example`)
 
 | Step | Variable | Suggested value | Notes |
 |------|----------|-----------------|-------|
 | API base | `OPENAI_BASE_URL` | `https://openrouter.ai/api/v1` | Required for OpenRouter |
 | Key | `OPENAI_API_KEY` | `sk-or-v1-...` | From [OpenRouter keys](https://openrouter.ai/settings/keys) |
-| Embeddings | `OPENAI_EMBEDDING_MODEL` | `nvidia/nemotron-3.5-embed-1b:free` | [NVIDIA Nemotron 3.5 Embed 1B](https://openrouter.ai/collections/free-models) — free multilingual embedding model for retrieval |
+| Embeddings | `OPENAI_EMBEDDING_MODEL` | `nvidia/nemotron-3.5-embed-1b` | [NVIDIA Nemotron 3.5 Embed 1B](https://openrouter.ai/nvidia/nemotron-3.5-embed-1b) — paid ($0.015 per million tokens; a full repo index costs well under a cent). OpenRouter removed the free `:free` variant in December 2026 |
 | Analysis | `OPENAI_MODEL` | `openrouter/free` | [OpenRouter free router](https://openrouter.ai/openrouter/free) — picks an available free model per request |
 
 Example `.env` (copy-paste):
@@ -73,7 +73,7 @@ Example `.env` (copy-paste):
 OPENAI_BASE_URL=https://openrouter.ai/api/v1
 OPENAI_API_KEY=sk-or-v1-...
 OPENAI_MODEL=openrouter/free
-OPENAI_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b:free
+OPENAI_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b
 ```
 
 ### If `openrouter/free` or embeddings fail
@@ -85,7 +85,7 @@ Try a **fixed free chat model** from the [free collection](https://openrouter.ai
 - `openai/gpt-oss-20b:free` — structured outputs / function calling
 - Poolside **Laguna** variants (`poolside/...:free`) — agentic coding (check exact model id on OpenRouter)
 
-Keep **`OPENAI_EMBEDDING_MODEL`** on an embedding-specific free model (e.g. `nvidia/nemotron-3.5-embed-1b:free`). Do not point embeddings at chat-only models.
+Keep **`OPENAI_EMBEDDING_MODEL`** on an embedding-specific model (e.g. `nvidia/nemotron-3.5-embed-1b`). Do not point embeddings at chat-only models.
 
 ### Free tier caveats
 
