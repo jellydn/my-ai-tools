@@ -68,3 +68,6 @@ configs/omniroute/backup-info.json
 configs/omniroute/.env
 /.pi-subagents/artifacts
 /.pi
+
+# Bun owns dependency locking (bun.lock); a second lockfile drifts.
+package-lock.json
