@@ -18,7 +18,7 @@ my-ai-tools/
 ├── docs/, wiki/                                  # User/developer documentation and knowledge base
 ├── .github/workflows/                            # Test, Pages, and Dokku workflows
 ├── Dockerfile, .dockerignore                     # Container build/runtime
-├── package.json, bun.lock, package-lock.json     # JS/Bun dependency metadata
+├── package.json, bun.lock                       # JS/Bun dependency metadata
 └── .planning/codebase/                           # This generated codebase map
 ```
 
@@ -69,7 +69,7 @@ my-ai-tools/
 - `document_qa/api.py`: standalone FastAPI API.
 
 **Configuration:**
-- `package.json`, `bun.lock`, `package-lock.json`: JavaScript dependencies/scripts.
+- `package.json`, `bun.lock`: JavaScript dependencies/scripts.
 - `.env.example`: runtime configuration contract.
 - `tsconfig.json`, `biome.json`: TypeScript and formatting configuration.
 - `Dockerfile`: production build/runtime contract.

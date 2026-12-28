@@ -251,7 +251,7 @@ cp .env.example .env
 set -a
 source .env            # export configuration before indexing and starting the server
 set +a
-npm ci
+bun install --frozen-lockfile
 npm run index          # build data/index.json (server mode)
 npm run index:browser  # build public/index-browser.json (browser mode)
 npm run dev            # serve http://localhost:3000

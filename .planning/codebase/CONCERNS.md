@@ -25,8 +25,8 @@
 ## Known Bugs
 
 **Local dependency/test environment drift:**
-- Symptoms: TypeScript tests can fail when dependencies are absent or when the local environment does not match the committed Bun/npm lock state.
-- Files: `package.json`, `bun.lock`, `package-lock.json`, `src/github-bot/github-bot.test.ts`.
+- Symptoms: TypeScript tests can fail when dependencies are absent or when the local environment does not match the committed Bun lock state.
+- Files: `package.json`, `bun.lock`, `src/github-bot/github-bot.test.ts`.
 - Trigger: Running `bun test` without a complete dependency install.
 - Workaround: Run the project’s documented dependency setup first and use the lockfile-appropriate package manager.
 

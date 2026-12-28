@@ -22,8 +22,7 @@
 - **Bash** — required for installer and configuration-sync workflows; entry points re-exec under Bash via `lib/require_bash.sh`.
 
 **Package Manager:**
-- **Bun** — primary lockfile is `bun.lock`; `package.json` scripts use `bun test` and Bun’s TypeScript execution.
-- **npm-compatible metadata** — `package-lock.json` is also committed for dependency/security tooling and compatibility.
+- **Bun** — `bun.lock` is the only root lockfile; `package.json` scripts use `bun test` and Bun’s TypeScript execution.
 - **pip** — Python dependencies are isolated in `document_qa/requirements.txt`.
 
 ## Frameworks
@@ -70,7 +69,7 @@
 - GitHub bot variables: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_WEBHOOK_SECRET`, `GITHUB_BOT_LOGIN`, `BOT_DATA_DIR`, `BOT_WORKSPACE_ROOT`, and worker/security controls documented in `.env.example` and `src/github-bot/config.ts`.
 
 **Build:**
-- `package.json`, `bun.lock`, and `package-lock.json` — dependencies and scripts.
+- `package.json` and `bun.lock` — dependencies and scripts.
 - `tsconfig.json` — TypeScript project configuration.
 - `biome.json` — formatting/check configuration.
 - `Dockerfile` — production image and build-time repository indexing.

@@ -37,17 +37,19 @@ misreport a successful preference update. Set `USER_MEMORY_HOME` to override the
 The main installer does not install or configure this server. Existing qmd, codebase-memory-mcp, and agentmemory
 integrations remain available. Opt in only if you also need a separate explicit-preference store.
 
-Until the package is published to npm, install the binary from a persistent monorepo checkout:
+Until the package is published to npm, install the binary from a persistent monorepo checkout.
+The repository locks dependencies with Bun, so install [Bun](https://bun.sh/docs/installation) and Node.js
+first. The Windows installer sets up only Node.js and npm.
 
 ```bash
 # from the my-ai-tools repo root
-npm ci
+bun install --frozen-lockfile
 npm run link:user-memory
 # exposes `user-memory-mcp` on your PATH via npm link
 ```
 
 Keep the checkout: `npm link` points to its built package. After updating the checkout,
-rerun `npm ci && npm run link:user-memory` to rebuild. On Windows, run the two npm commands separately in
+rerun `bun install --frozen-lockfile && npm run link:user-memory` to rebuild. On Windows, run the two commands separately in
 PowerShell 5.1 and ensure npm's global prefix (`npm prefix -g`) is on PATH; on Unix, use its `bin` subdirectory.
 
 Then register it only in the assistants where you want it. For Claude Code:
@@ -80,7 +82,7 @@ user-memory-mcp
 For local development:
 
 ```bash
-npm install
+bun install --frozen-lockfile
 npm run build --workspace @jellydn/user-memory-mcp
 npm run test:user-memory
 ```
