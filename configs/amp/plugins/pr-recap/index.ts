@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import type { PluginAPI, PluginCommandContext } from "@ampcode/plugin";
@@ -176,10 +177,16 @@ export default async function prRecapPlugin(amp: PluginAPI) {
 		(ctx) => startRecap(amp, ctx),
 	);
 
+	// Amp reloads plugins when the workspace changes, so checking once at load is enough.
+	const root = amp.system.workspaceRoot;
+	const inGitRepo =
+		root !== null &&
+		spawnSync("git", ["rev-parse", "--is-inside-work-tree"], { cwd: amp.helpers.filePathFromURI(root) }).status === 0;
+
 	// session.start fires again when the user switches back to a thread, so add the button once per thread.
 	const threadsWithButton = new Set<string>();
 	amp.on("session.start", (_event, ctx) => {
-		if (threadsWithButton.has(ctx.thread.id)) return;
+		if (!inGitRepo || threadsWithButton.has(ctx.thread.id)) return;
 		ctx.thread.createQuickAction({
 			text: "Recap PR",
 			icon: "git-pull-request",
