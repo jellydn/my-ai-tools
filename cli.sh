@@ -23,6 +23,7 @@ TOOL_ALLOWLIST_YES=(
 	ai-switcher
 	codex
 	pi
+	zaly
 	ctx
 	grok
 	open_code_review
@@ -70,6 +71,7 @@ INSTALL_SEQUENCE=(
 	"reasonix:install_reasonix"
 	"pi:install_pi"
 	"omp:install_omp"
+	"zaly:install_zaly"
 	"commandcode:install_commandcode"
 	"copilot:install_copilot"
 	"cursor:install_cursor"
@@ -103,7 +105,7 @@ run_install_sequence() {
 		if tool_allowed "$key"; then
 			if [ "$YES_TO_ALL" != true ]; then
 				case "$key" in
-				amp | pi | codex | opencode) ;;
+				amp | pi | zaly | codex | opencode) ;;
 				*) prompt_yn "Install optional $key" || continue ;;
 				esac
 			fi
@@ -194,7 +196,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
 			;;
 		-h | --help)
 			echo "Usage: $0 [--dry-run] [--backup] [--no-backup] [--yes|-y] [-v|--verbose] [--migrate-gemini] [--rollback]"
-			echo "--yes installs Amp, Pi, Codex, OpenCode, Claude, Grok, qmd, rtk, ctx, open-cursor, ai-switcher, open_code_review, Plannotator, shared skills, and selected agents' MCP/plugin configs."
+			echo "--yes installs Amp, Pi, Zaly, Codex, OpenCode, Claude, Grok, qmd, rtk, ctx, open-cursor, ai-switcher, open_code_review, Plannotator, shared skills, and selected agents' MCP/plugin configs."
 			echo "--with-tools=name,... adds optional tools (for example fx,cursor)."
 			echo "--with-integrations is the default; --without-integrations installs standalone CLIs only."
 			echo "Integration dependencies are logged separately; user-memory is never selected by default."
@@ -425,6 +427,7 @@ backup_configs() {
 		copy_config_dir "$(get_reasonix_dir)" "$BACKUP_DIR" "reasonix"
 		copy_config_dir "$HOME/.pi" "$BACKUP_DIR" "pi"
 		copy_config_dir "$HOME/.omp" "$BACKUP_DIR" "omp"
+		copy_config_dir "$HOME/.config/zaly" "$BACKUP_DIR" "zaly"
 		copy_config_dir "$HOME/.cursor" "$BACKUP_DIR" "cursor"
 		copy_config_dir "$HOME/.conductor" "$BACKUP_DIR" "conductor"
 		copy_config_dir "$HOME/.factory" "$BACKUP_DIR" "factory"
@@ -659,6 +662,11 @@ copy_configurations() {
 	else
 		log_info "Skipping omp config install (not in -y allowlist)"
 	fi
+	if tool_allowed "zaly"; then
+		copy_zaly_configs
+	else
+		log_info "Skipping zaly config install (not in -y allowlist)"
+	fi
 	if tool_allowed "commandcode"; then
 		copy_commandcode_configs
 	else
@@ -771,6 +779,7 @@ _validate_config_tool_name() {
 	*kimi-code/*.json* | *kimi-code/*.toml*) echo "kimi_code" ;;
 	*pi/settings.json*) echo "pi" ;;
 	*omp/*.yml* | *omp/*.yaml* | *omp/*.json*) echo "omp" ;;
+	*zaly/config.json*) echo "zaly" ;;
 	*commandcode/*.json*) echo "commandcode" ;;
 	*cline/*.json*) echo "cline" ;;
 	*factory/settings.json*) echo "factory" ;;
@@ -822,6 +831,7 @@ validate_all_configs() {
 		"$SCRIPT_DIR/configs/kimi-code/mcp.json" \
 		"$SCRIPT_DIR/configs/pi/settings.json" \
 		"$SCRIPT_DIR/configs/omp/config.yml" \
+		"$SCRIPT_DIR/configs/zaly/config.json" \
 		"$SCRIPT_DIR/configs/commandcode/settings.json" \
 		"$SCRIPT_DIR/configs/commandcode/mcp.json" \
 		"$SCRIPT_DIR/configs/cline/mcp-settings.json" \
@@ -1855,6 +1865,58 @@ copy_omp_configs() {
 	log_success "Oh My Pi configs copied"
 }
 
+copy_zaly_configs() {
+	local zaly_dir="$HOME/.config/zaly"
+	local zaly_status
+	zaly_status=$(detect_tool --detailed "zaly" "$zaly_dir") || zaly_status="missing"
+	if [ "$zaly_status" = "missing" ]; then
+		log_info "Zaly not detected - skipping Zaly config installation"
+		return 0
+	fi
+
+	log_info "Detected Zaly (via $zaly_status)"
+	execute_quoted mkdir -p "$zaly_dir"
+
+	# Zaly saves project trust, model, and resource choices in config.json,
+	# so add the shared MCP servers to an existing file instead of replacing it.
+	local repo_config="$SCRIPT_DIR/configs/zaly/config.json"
+	local zaly_config="$zaly_dir/config.json"
+	if [ ! -f "$zaly_config" ]; then
+		copy_config_file "$repo_config" "$zaly_dir/" || log_warning "Failed to install Zaly config.json"
+	elif ! command -v jq >/dev/null 2>&1; then
+		log_warning "Zaly config.json exists but jq is unavailable; add the shared MCP servers by hand"
+	elif [ "$DRY_RUN" = true ]; then
+		log_info "[DRY RUN] Would add shared MCP servers to existing Zaly config.json"
+	else
+		local merged_config
+		merged_config=$(execute_quoted mktemp "$zaly_dir/.config.json.my-ai-tools.XXXXXX") || return 1
+		# User-defined servers with the same name win over the repo defaults. Slurp and
+		# require one object, so empty input or several values leave the file unchanged.
+		if jq -e -s --slurpfile repo "$repo_config" \
+			'select(length == 1 and (.[0] | type) == "object") | .[0] | .mcp = ($repo[0].mcp + (.mcp // {}))' \
+			"$zaly_config" >"$merged_config" && execute_quoted mv -f "$merged_config" "$zaly_config"; then
+			log_success "Shared MCP servers added to existing Zaly config.json"
+		else
+			execute_quoted rm -f "$merged_config"
+			log_warning "Could not merge shared MCP servers into Zaly config.json; left it unchanged"
+		fi
+	fi
+
+	copy_config_file "$SCRIPT_DIR/configs/zaly/AGENTS.md" "$zaly_dir/" || true
+
+	# Pi's role agents as slash commands. Other user commands stay; a user file with a
+	# bundled name is replaced and kept as <name>.md.bak, which Zaly does not load.
+	local command_file
+	for command_file in "$SCRIPT_DIR/configs/zaly/commands"/*.md; do
+		[ -f "$command_file" ] || continue
+		# Skip unchanged files so a rerun does not replace the user's .bak with the bundled copy.
+		cmp -s "$command_file" "$zaly_dir/commands/$(basename "$command_file")" && continue
+		copy_config_file "$command_file" "$zaly_dir/commands/" || true
+	done
+
+	log_success "Zaly configs copied"
+}
+
 copy_commandcode_configs() {
 	local cmd_status
 	if is_commandcode_installed; then
@@ -2851,7 +2913,7 @@ install_local_skills() {
 	done
 
 	log_success "Skills installed to universal directory: $UNIVERSAL_SKILLS_DIR"
-	log_info "This directory is automatically used by: Claude, OpenCode, Amp, Codex, Kimi Code, Gemini, Antigravity, Cursor, Pi, Command Code, Grok, MiMo-Code, Cline, and more"
+	log_info "This directory is automatically used by: Claude, OpenCode, Amp, Codex, Kimi Code, Gemini, Antigravity, Cursor, Pi, Zaly, Command Code, Grok, MiMo-Code, Cline, and more"
 
 	# Create symlinks from tool-specific directories to universal directory
 	create_tool_skills_symlinks "$UNIVERSAL_SKILLS_DIR"
@@ -2973,7 +3035,7 @@ copy_skill_to_universal() {
 # binary install. user-memory stays opt-in.
 install_integration_dependencies() {
 	local tool needs_shared_mcp=false needs_ctx=false needs_plannotator=false
-	for tool in amp pi codex opencode claude grok; do
+	for tool in amp pi zaly codex opencode claude grok; do
 		tool_allowed "$tool" || continue
 		needs_shared_mcp=true
 		needs_ctx=true
@@ -3018,7 +3080,7 @@ main() {
 	echo "║  Muse • Antigravity • Pi • Kilo • Copilot • Cursor • Command Code    ║"
 	echo "║  Factory Droid • Cline • Grok • MiMo-Code • herdr                    ║"
 	echo "║  Qoder CLI • DeepSeek Harness • Kiro • Delta • Codiff • Hunk         ║"
-	echo "║  Devin • ctx • Reasonix                                               ║"
+	echo "║  Devin • ctx • Reasonix • Zaly                                       ║"
 	echo "╚══════════════════════════════════════════════════════════════════════╝"
 	echo
 

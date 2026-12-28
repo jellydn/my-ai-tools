@@ -21,7 +21,7 @@ load helpers
         [ "$(printf '%s\n' "$output" | grep '^ATTEMPT:' | sort)" = "$(printf '%s\n' \
             ATTEMPT:ai-switcher ATTEMPT:amp ATTEMPT:claude ATTEMPT:codex ATTEMPT:ctx \
             ATTEMPT:grok ATTEMPT:open-cursor ATTEMPT:open_code_review ATTEMPT:opencode \
-            ATTEMPT:pi ATTEMPT:plannotator ATTEMPT:qmd ATTEMPT:rtk | sort)" ]
+            ATTEMPT:pi ATTEMPT:plannotator ATTEMPT:qmd ATTEMPT:rtk ATTEMPT:zaly | sort)" ]
         [[ "$output" != *UNEXPECTED:* ]]
     done
 }
@@ -66,7 +66,7 @@ load helpers
         ATTEMPT:ai-switcher ATTEMPT:amp ATTEMPT:claude ATTEMPT:codex \
         ATTEMPT:ctx ATTEMPT:ctx ATTEMPT:grok ATTEMPT:open-cursor ATTEMPT:open_code_review \
         ATTEMPT:opencode ATTEMPT:pi ATTEMPT:plannotator ATTEMPT:plannotator \
-        ATTEMPT:qmd ATTEMPT:qmd ATTEMPT:rtk | sort)" ]
+        ATTEMPT:qmd ATTEMPT:qmd ATTEMPT:rtk ATTEMPT:zaly | sort)" ]
     [[ "$output" == *"NO_SETUP:1"* ]]
     [[ "$output" == *"Integration dependency: qmd"* ]]
     [[ "$output" == *"Integration dependency: fff-mcp"* ]]

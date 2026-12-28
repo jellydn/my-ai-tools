@@ -94,7 +94,7 @@ The PowerShell wrapper checks Amp only if it was accepted in setup; declining Am
 
 The one-line command and `-y` / `--yes` use these default categories:
 
-- **Default tools:** Amp, Pi, Codex, OpenCode, Claude Code, Grok, qmd, rtk, ctx, open-cursor, ai-switcher, open_code_review, and Plannotator.
+- **Default tools:** Amp, Pi, Zaly, Codex, OpenCode, Claude Code, Grok, qmd, rtk, ctx, open-cursor, ai-switcher, open_code_review, and Plannotator.
 - **Shared skills:** bundled local skills, installed for the selected agents.
 - **Applicable MCP/plugin configuration:** bundled configuration for the selected agents. The three memory
   MCP choices (qmd, codebase-memory-mcp, agentmemory) remain available; `user-memory` stays opt-in.
@@ -373,7 +373,7 @@ The repository currently contains configuration or integration support for:
 
 | Category | Tools |
 | --- | --- |
-| Primary assistants | Claude Code, OpenCode, Amp, Codex, Cursor, Pi, Oh My Pi, Antigravity, Kilo, Kimi Code, Muse Code |
+| Primary assistants | Claude Code, OpenCode, Amp, Codex, Cursor, Pi, Oh My Pi, Antigravity, Kilo, Kimi Code, Muse Code, Zaly |
 | Additional CLIs | CommandCode, GitHub Copilot CLI, Gemini CLI, Grok CLI, MiMo-Code, Qoder CLI, DeepSeek Harness, Kiro CLI, Devin CLI, Factory Droid, Cline, Reasonix |
 | Workflow and desktop tools | Conductor, Delta, Codiff, OpenMausBot, OmniRoute, Hunk, ctx, herdr, Orca, AI Launcher, CCS, fx, Open Code Review, ghui                             |
 

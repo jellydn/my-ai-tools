@@ -150,7 +150,7 @@ setup() {
 @test "tool_allowed gates correctly under YES_TO_ALL" {
     # Under YES_TO_ALL=true: only the allowed tools return 0
     export YES_TO_ALL=true
-    for tool in amp pi codex opencode qmd rtk ctx grok claude open-cursor ai-switcher open_code_review plannotator; do
+    for tool in amp pi zaly codex opencode qmd rtk ctx grok claude open-cursor ai-switcher open_code_review plannotator; do
         run tool_allowed "$tool"
         [ "$status" -eq 0 ]
     done

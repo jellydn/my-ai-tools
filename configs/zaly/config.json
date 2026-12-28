@@ -1,0 +1,65 @@
+{
+	"$schema": "https://zaly.dev/schemas/config.schema.json",
+	"mcp": {
+		"context7": {
+			"type": "stdio",
+			"command": "npx",
+			"args": ["-y", "@upstash/context7-mcp@3.2.5"],
+			"description": "Documentation lookup for libraries and frameworks."
+		},
+		"sequential-thinking": {
+			"type": "stdio",
+			"command": "npx",
+			"args": ["-y", "@modelcontextprotocol/server-sequential-thinking@2026.7.4"],
+			"description": "Multi-step reasoning and problem solving."
+		},
+		"qmd": {
+			"type": "stdio",
+			"command": "qmd",
+			"args": ["mcp"],
+			"description": "Knowledge management with qmd."
+		},
+		"codebase-memory-mcp": {
+			"type": "stdio",
+			"command": "codebase-memory-mcp",
+			"args": [],
+			"description": "Code intelligence and structural search for large codebases."
+		},
+		"fff": {
+			"type": "stdio",
+			"command": "fff-mcp",
+			"args": [],
+			"description": "Fast file search with frecency ranking."
+		},
+		"react-grab-mcp": {
+			"type": "stdio",
+			"command": "npx",
+			"args": ["-y", "@react-grab/mcp@0.1.37", "--stdio"],
+			"description": "React component capture and inspection."
+		},
+		"logpilot": {
+			"type": "stdio",
+			"command": "logpilot",
+			"args": ["mcp-server"],
+			"description": "AI-powered log analysis and tmux session monitoring."
+		},
+		"agentmemory": {
+			"type": "stdio",
+			"command": "npx",
+			"args": ["-y", "@agentmemory/mcp@0.9.28"],
+			"description": "Persistent memory for AI coding agents."
+		},
+		"sem": {
+			"type": "stdio",
+			"command": "sem-mcp",
+			"args": [],
+			"description": "Semantic version control - entity-level diffs, blame, and impact analysis on top of git."
+		},
+		"ctx": {
+			"type": "stdio",
+			"command": "ctx",
+			"args": ["mcp", "serve"],
+			"description": "Local agent-history search across coding sessions."
+		}
+	}
+}
