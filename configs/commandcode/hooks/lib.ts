@@ -298,8 +298,7 @@ export interface PostToolUsePayload {
 // Additional events (Notification, Stop, etc.) may be added in future versions.
 
 export type HookPayload =
-	| (PreToolUsePayload & { hook_type: "PreToolUse" })
-	| (PostToolUsePayload & { hook_type: "PostToolUse" });
+	(PreToolUsePayload & { hook_type: "PreToolUse" }) | (PostToolUsePayload & { hook_type: "PostToolUse" });
 
 // Base response fields available to all hooks
 export interface BaseHookResponse {
