@@ -14,8 +14,13 @@ ENV GITHUB_REPOSITORY=${GITHUB_REPOSITORY} GITHUB_SOURCE_REF=${GITHUB_SOURCE_REF
 # embedding provider fails, the build reuses that index instead of failing the
 # deploy. `docker builder prune` clears both; the next build then finds the
 # rejections again, which is slow.
+# A failed index still ends this step without an error, so Docker would cache
+# the empty result and reuse it for every build with the same files. The deploy
+# workflow sets INDEX_BUILD_ID to the commit SHA, so each deploy indexes again.
+ARG INDEX_BUILD_ID
 RUN --mount=type=secret,id=OPENAI_API_KEY,env=OPENAI_API_KEY \
     --mount=type=cache,id=ai-tools-embedding-rejections,target=/var/cache/embedding-rejections \
+    echo "Index build: ${INDEX_BUILD_ID:-unset}"; \
     if [ -n "$OPENAI_API_KEY" ]; then \
       cache=/var/cache/embedding-rejections; \
       if EMBEDDING_REJECTED_CACHE="$cache/rejected-chunks.json" bun scripts/index-repo.ts; then \

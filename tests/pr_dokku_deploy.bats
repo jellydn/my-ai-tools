@@ -9,7 +9,7 @@ load helpers
 		trap '\''rm -rf "$HOME"'\'' EXIT
 		export DOKKU_SSH_PRIVATE_KEY=$'\''fixture\r\nkey'\''
 		export OPENROUTER_API_KEY=" sk-or-v1-fixture " OPENAI_API_KEY=""
-		export DOKKU_HOST=example.invalid DOKKU_APP=ai-tools
+		export DOKKU_HOST=example.invalid DOKKU_APP=ai-tools GITHUB_SHA=fixture-sha
 		export CALL_LOG="$HOME/calls"
 		ssh-keygen() {
 			if [ "$1" = -y ]; then
@@ -25,6 +25,8 @@ load helpers
 			printf "%s\n" "$*" >>"$CALL_LOG"
 			case "$*" in
 			*"ps:report ai-tools") echo app-state ;;
+			*"docker-options:report ai-tools --docker-options-build") echo "--secret id=OPENAI_API_KEY,env=OPENAI_API_KEY" ;;
+			*"docker-options:add ai-tools build --build-arg INDEX_BUILD_ID") ;;
 			*"config:export ai-tools --format shell"*) echo "export OPENAI_EMBEDDING_MODEL='nvidia/previous-model'" ;;
 			*"config:set ai-tools --encoded --no-restart "*) echo sensitive-server-output ;;
 			*) return 21 ;;
@@ -38,11 +40,14 @@ load helpers
 			body { sub(/^          /, ""); sub(/\r$/, ""); print }
 		'\'' "$1/.github/workflows/dokku.yml" >"$HOME/sync.sh"
 		bash -e -o pipefail "$HOME/sync.sh"
-		[ "$(wc -l <"$CALL_LOG")" -eq 3 ]
+		[ "$(wc -l <"$CALL_LOG")" -eq 5 ]
 		head -1 "$CALL_LOG" | grep -F "ps:report ai-tools"
-		sed -n 2p "$CALL_LOG" | grep -F "config:export ai-tools --format shell"
+		sed -n 2p "$CALL_LOG" | grep -F "docker-options:report ai-tools --docker-options-build"
+		sed -n 3p "$CALL_LOG" | grep -F "docker-options:add ai-tools build --build-arg INDEX_BUILD_ID"
+		sed -n 4p "$CALL_LOG" | grep -F "config:export ai-tools --format shell"
 		tail -1 "$CALL_LOG" | grep -F "config:set ai-tools --encoded --no-restart"
 		tail -1 "$CALL_LOG" | grep -F "OPENAI_API_KEY=$(printf sk-or-v1-fixture | base64 -w 0)"
+		tail -1 "$CALL_LOG" | grep -F "INDEX_BUILD_ID=$(printf fixture-sha | base64 -w 0)"
 	' _ "$REPO_ROOT"
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"SHA256:fixture"* ]]
@@ -108,7 +113,7 @@ load helpers
 		trap '"'"'rm -rf "$HOME"'"'"' EXIT
 		export DOKKU_SSH_PRIVATE_KEY=$'"'"'fixture\r\nkey'"'"'
 		export OPENROUTER_API_KEY=" sk-or-v1-fixture " OPENAI_API_KEY=""
-		export DOKKU_HOST=example.invalid DOKKU_APP=ai-tools
+		export DOKKU_HOST=example.invalid DOKKU_APP=ai-tools GITHUB_SHA=fixture-sha
 		export RUNNER_TEMP="$HOME/rt"
 		export CALL_LOG="$HOME/calls"
 		rm -rf "$RUNNER_TEMP"; mkdir -p "$RUNNER_TEMP"
@@ -146,7 +151,7 @@ load helpers
 		trap '\''rm -rf "$HOME"'\'' EXIT
 		export DOKKU_SSH_PRIVATE_KEY=$'\''fixture\r\nkey'\''
 		export OPENROUTER_API_KEY=" sk-or-v1-fixture " OPENAI_API_KEY=""
-		export DOKKU_HOST=example.invalid DOKKU_APP=ai-tools
+		export DOKKU_HOST=example.invalid DOKKU_APP=ai-tools GITHUB_SHA=fixture-sha
 		export CALL_LOG="$HOME/calls"
 		ssh-keygen() {
 			if [ "$1" = -y ]; then
@@ -162,6 +167,7 @@ load helpers
 			printf "%s\n" "$*" >>"$CALL_LOG"
 			case "$*" in
 			*"ps:report ai-tools") echo app-state ;;
+			*"docker-options:report ai-tools --docker-options-build") printf "%s\n" "--secret id=OPENAI_API_KEY,env=OPENAI_API_KEY --build-arg INDEX_BUILD_ID" ;;
 			*"config:export ai-tools --format shell"*) echo "export OPENAI_BASE_URL='https://openrouter.ai/api/v1'" ;;
 			*"config:set ai-tools --encoded --no-restart "*) echo sensitive-server-output ;;
 			*) return 21 ;;
@@ -175,9 +181,10 @@ load helpers
 			body { sub(/^          /, ""); sub(/\r$/, ""); print }
 		'\'' "$1/.github/workflows/dokku.yml" >"$HOME/sync.sh"
 		bash -e -o pipefail "$HOME/sync.sh"
-		[ "$(wc -l <"$CALL_LOG")" -eq 3 ]
+		[ "$(wc -l <"$CALL_LOG")" -eq 4 ]
 		head -1 "$CALL_LOG" | grep -F "ps:report ai-tools"
-		sed -n 2p "$CALL_LOG" | grep -F "config:export ai-tools --format shell"
+		sed -n 2p "$CALL_LOG" | grep -F "docker-options:report ai-tools --docker-options-build"
+		sed -n 3p "$CALL_LOG" | grep -F "config:export ai-tools --format shell"
 		tail -1 "$CALL_LOG" | grep -F "config:set ai-tools --encoded --no-restart"
 		tail -1 "$CALL_LOG" | grep -F "OPENAI_API_KEY=$(printf sk-or-v1-fixture | base64 -w 0)"
 	' _ "$REPO_ROOT"

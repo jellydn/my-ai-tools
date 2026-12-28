@@ -30,6 +30,7 @@ dokku config:set --no-restart ai-tools \
   OPENAI_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b \
   PORT=3000
 dokku docker-options:add ai-tools build '--secret id=OPENAI_API_KEY,env=OPENAI_API_KEY'
+dokku docker-options:add ai-tools build '--build-arg INDEX_BUILD_ID'
 ```
 
 Register the CI public key (requires root / `dokku` sudo):
@@ -60,7 +61,7 @@ Non-secret OpenAI-compatible settings live in Dokku config (same values as [`.en
 - `OPENAI_MODEL` = `openrouter/free`
 - `OPENAI_EMBEDDING_MODEL` = `nvidia/nemotron-3.5-embed-1b`
 
-At build time the indexer sends embeddings to the NVIDIA model. If the provider rejects a batch with a content-safety error (HTTP 422), the indexer splits the batch, skips the rejected chunks, and indexes the rest. The SHA-256 keys of rejected chunks are stored in `EMBEDDING_REJECTED_CACHE` on a BuildKit cache mount, so later builds skip them before making a request. `docker builder prune` clears that cache; the next build then probes those chunks again and takes longer.
+At build time the indexer sends embeddings to the NVIDIA model. The deploy workflow sets `INDEX_BUILD_ID` to the commit SHA and adds it as a build arg if it is missing, so every new commit reruns the index step. Without it, Docker would cache an index step that failed and reuse the empty result for later builds with the same files. If the provider rejects a batch with a content-safety error (HTTP 422), the indexer splits the batch, skips the rejected chunks, and indexes the rest. The SHA-256 keys of rejected chunks are stored in `EMBEDDING_REJECTED_CACHE` on a BuildKit cache mount, so later builds skip them before making a request. `docker builder prune` clears that cache; the next build then probes those chunks again and takes longer.
 
 The Dockerfile indexes the repo at build time using a BuildKit secret `OPENAI_API_KEY`. Dokku passes that secret from app config via `docker-options` (`--secret id=OPENAI_API_KEY,env=OPENAI_API_KEY`). The deploy workflow re-syncs the **full** config above (key, base URL, models) into Dokku before `git push`, so host-side drift cannot break the build — a bare `OPENAI_API_KEY` alone used to fail with `401 invalid_api_key` because the OpenAI SDK defaulted to `api.openai.com`, which rejects `sk-or-v1-...` keys.
 

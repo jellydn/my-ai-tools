@@ -73,6 +73,19 @@ jobs:
           SSH=(ssh -i ~/.ssh/dokku_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "dokku@$DOKKU_HOST")
           "${SSH[@]}" ps:report "$DOKKU_APP"
 
+          # A failed index ends the Dockerfile's index step without an error,
+          # so Docker caches the empty result and reuses it whenever the files
+          # are unchanged (reruns, empty commits). INDEX_BUILD_ID, set to the
+          # commit SHA below, is a build arg of that step, so a new commit
+          # always indexes again. Dokku exports app config to the build, so the
+          # option needs no value. Run this before config:export so a failure
+          # here leaves the app config untouched.
+          : "${GITHUB_SHA:?GITHUB_SHA must be set}"
+          BUILD_OPTIONS="$("${SSH[@]}" docker-options:report "$DOKKU_APP" --docker-options-build)"
+          if ! grep -qF -- '--build-arg INDEX_BUILD_ID' <<<"$BUILD_OPTIONS"; then
+            "${SSH[@]}" docker-options:add "$DOKKU_APP" build '--build-arg INDEX_BUILD_ID'
+          fi
+
           # If the build below fails, Dokku keeps the previously-deployed image
           # and index, so the model name must stay aligned with that old image.
           # Capture the currently stored value so the rollback step can restore
@@ -99,7 +112,8 @@ jobs:
             "OPENAI_API_KEY=$(encode "$EFFECTIVE_OPENAI_API_KEY")" \
             "OPENAI_BASE_URL=$(encode "https://openrouter.ai/api/v1")" \
             "OPENAI_MODEL=$(encode "openrouter/free")" \
-            "OPENAI_EMBEDDING_MODEL=$(encode "nvidia/nemotron-3.5-embed-1b")" >/dev/null
+            "OPENAI_EMBEDDING_MODEL=$(encode "nvidia/nemotron-3.5-embed-1b")" \
+            "INDEX_BUILD_ID=$(encode "$GITHUB_SHA")" >/dev/null
 
           # Persist the previous value only after config:set succeeds. The
           # rollback step keys off this marker, so a failure that occurs before
