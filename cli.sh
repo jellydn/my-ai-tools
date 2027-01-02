@@ -1845,8 +1845,9 @@ copy_pi_configs() {
 # create_tool_skills_symlinks makes in the family folder.
 copy_pi_roam_configs() {
 	local roam_dir roam_status
-	roam_dir="$(get_pi_roam_config_dir)"
-	roam_status=$(detect_tool --detailed "pi-roam" "$HOME/.local/bin/pi-roam" "$roam_dir/server") || roam_status="missing"
+	# Agent files are always in ~/.config/pi; XDG_CONFIG_HOME moves only server/.
+	roam_dir="$HOME/.config/pi"
+	roam_status=$(detect_tool --detailed "pi-roam" "$HOME/.local/bin/pi-roam") || roam_status="missing"
 	if [ "$roam_status" = "missing" ]; then
 		log_info "Pi Roam not detected - skipping Pi Roam config installation"
 		return 0
@@ -1857,11 +1858,13 @@ copy_pi_roam_configs() {
 	copy_config_file "$SCRIPT_DIR/configs/pi/AGENTS.md" "$roam_dir/" || true
 	copy_config_file "$SCRIPT_DIR/configs/pi/mcp.json" "$roam_dir/" || true
 
-	# Additive: prompts the user adds locally survive the install.
-	if [ -d "$SCRIPT_DIR/configs/pi-roam/prompts" ]; then
-		execute_quoted mkdir -p "$roam_dir/prompts"
-		safe_copy_dir "$SCRIPT_DIR/configs/pi-roam/prompts" "$roam_dir/prompts"
-	fi
+	# Roam reads only direct *.md files in prompts/. copy_config_file leaves a
+	# .bak of a same-named local prompt, and other local prompts stay.
+	local prompt
+	for prompt in "$SCRIPT_DIR/configs/pi-roam/prompts"/*.md; do
+		[ -f "$prompt" ] || continue
+		copy_config_file "$prompt" "$roam_dir/prompts/" || true
+	done
 
 	log_success "Pi Roam configs copied"
 }
@@ -2962,7 +2965,7 @@ create_tool_skills_symlinks() {
 		"opencode:$HOME/.config/opencode/skills"
 		"gemini:$HOME/.gemini/skills"
 		"pi:$HOME/.pi/skills"
-		"pi-roam:$(get_pi_roam_config_dir)/skills"
+		"pi-roam:$HOME/.config/pi/skills"
 		"omp:$HOME/.omp/skills"
 		"cursor:$HOME/.cursor/skills"
 		"amp:$HOME/.config/amp/skills"

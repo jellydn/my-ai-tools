@@ -534,8 +534,7 @@ generate_pi_configs() {
 	fi
 }
 generate_pi_roam_configs() {
-	local roam_dir
-	roam_dir="$(get_pi_roam_config_dir)"
+	local roam_dir="$HOME/.config/pi"
 	if [ ! -d "$roam_dir" ]; then
 		log_info "Pi Roam config directory not found: $roam_dir - skipping"
 		return 0

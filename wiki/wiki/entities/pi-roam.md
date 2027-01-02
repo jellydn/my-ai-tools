@@ -11,7 +11,7 @@ Self-hosted server for [[entities/pi-agent|Pi]] ([pi.dev/roam](https://pi.dev/ro
 
 ## Configuration
 
-Roam reads the family folder `~/.config/pi/` (Linux: `$XDG_CONFIG_HOME/pi` when absolute), never `~/.pi/`:
+Roam reads `~/.config/pi/`, never `~/.pi/`. On Linux, an absolute `XDG_CONFIG_HOME` moves only `server/` and the family `plugins/`; agent files stay in `~/.config/pi/`:
 
 - `AGENTS.md`, `mcp.json`, `skills/`, `prompts/` — agent files for every Pi on the machine
 - `plugins/` — plugins every Pi loads
@@ -22,9 +22,10 @@ Roam reads the family folder `~/.config/pi/` (Linux: `$XDG_CONFIG_HOME/pi` when 
 - Opt-in install: `./cli.sh --with-tools=pi-roam` (off the `-y` allowlist while alpha). Installer: `lib/install-pi-roam.sh`.
 - One source with Pi: `AGENTS.md` and `mcp.json` install from `configs/pi/`. `configs/pi-roam/` holds only Roam-only content (`prompts/`, the README, and `examples/hello/`, a plugin made with `pi-roam plugin new`).
 - `~/.config/pi/skills` links to `~/.agents/skills` like other tools.
+- Prompts install with a `.bak` of a same-named local prompt.
 - `generate.sh` exports only `prompts/` and warns on drift in `AGENTS.md` and `mcp.json`.
 - Plugins install on the running server: `pi-roam plugin install <npm:|git:|folder>`.
-- Remote access: Radius (`pi-roam login --radius`) or your own tunnel (`pi-roam --public-host <name>`). Always-on: run `pi-roam server` under launchd or systemd.
+- Remote access: Radius (`pi-roam login --radius`) or your own tunnel (`pi-roam restart --public-host <name>`; a running server refuses a plain `--public-host`). Always-on: run `pi-roam server` under launchd or systemd.
 
 ## Related
 

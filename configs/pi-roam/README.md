@@ -10,14 +10,14 @@ The installer runs the upstream script (`curl -fsSL https://pi.dev/roam/install.
 
 ## Shared files, one source
 
-Roam reads agent files from its family folder, `~/.config/pi/` (on Linux, `$XDG_CONFIG_HOME/pi` when that path is absolute). It never reads `~/.pi/`, where the Pi CLI keeps its files. The installer fills the family folder like this:
+Roam reads agent files from `~/.config/pi/` on every platform; `XDG_CONFIG_HOME` moves only its server config (`pi/server/`). It never reads `~/.pi/`, where the Pi CLI keeps its files. The installer fills the family folder like this:
 
 | Destination in `~/.config/pi/` | Source in this repo                 | How                                                |
 | ------------------------------ | ----------------------------------- | -------------------------------------------------- |
 | `AGENTS.md`                    | `configs/pi/AGENTS.md`              | Copied, with a `.bak` of the old file              |
 | `mcp.json`                     | `configs/pi/mcp.json`               | Copied, with a `.bak` of the old file              |
 | `skills/`                      | `~/.agents/skills`                  | Symlink, as for every other tool                   |
-| `prompts/`                     | `configs/pi-roam/prompts/` (if any) | Added; prompts you made locally stay               |
+| `prompts/`                     | `configs/pi-roam/prompts/` (if any) | Copied, with a `.bak` of a same-named local prompt |
 
 `AGENTS.md` and `mcp.json` come straight from `configs/pi/`, so Pi and Roam cannot drift. This folder holds no copies and no symlinks of them: a copy would drift, and Git symlinks check out as plain text files on Windows. To change them, edit `configs/pi/` and rerun the installer.
 
@@ -88,6 +88,15 @@ Enable it with `systemctl --user enable --now pi-roam` (add `loginctl enable-lin
 The server listens on `http://localhost:8799` and trusts only loopback host names. Choose one way in:
 
 - **Radius** (Earendil's optional paid relay): `pi-roam login --radius` signs the server in and turns on remote access from any browser. No tunnel or open port needed.
-- **Your own tunnel or reverse proxy** (Cloudflare Tunnel, Caddy, nginx): point it at `http://localhost:8799`, then admit its host name with `pi-roam restart --public-host roam.example.com`. After you sign in, add the same name under Settings → Public address; the `--public-host` admission ends at `pi-roam stop`. A proxy on another machine also needs `--host 0.0.0.0`. The hop from the proxy to Roam is clear text, so keep it on a private network.
+- **Your own tunnel or reverse proxy** (Cloudflare Tunnel, Caddy, nginx): point it at `http://localhost:8799`, then admit its host name with `pi-roam restart --public-host roam.example.com`. After you sign in, add the same name under Settings → Public address; the `--public-host` admission ends at `pi-roam stop`. The proxy must pass the browser's `Host` header and WebSocket upgrades (`/chord`). Caddy does both by default; nginx needs:
+
+  ```nginx
+  proxy_set_header Host $http_host;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  ```
+
+  A proxy on another machine or outside a container also needs Roam to listen beyond loopback. `--host 0.0.0.0` lasts one start, so for an always-on service set `"host": "0.0.0.0"` in `~/.config/pi/server/default/pi.json`. Then firewall port 8799 so only the proxy can reach it: anyone who reaches the port skips the proxy's checks, and a host name is no access control. The hop from the proxy to Roam is clear text, sign-in tokens included, so keep it on a private network or a tunnel.
 
 Sign in on the server machine with `pi-roam login --link`, which prints a one-time owner link valid for 10 minutes.

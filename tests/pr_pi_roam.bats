@@ -4,12 +4,6 @@
 
 load helpers
 
-setup() {
-	# Roam's config folder depends on XDG_CONFIG_HOME on Linux; keep a
-	# developer's real value out of the fixtures.
-	unset XDG_CONFIG_HOME
-}
-
 @test "pi-roam is off the default -y run and installs only with --with-tools=pi-roam" {
 	run bash -c '
 		source "$1/cli.sh"
@@ -55,7 +49,7 @@ setup() {
 	[[ "$output" == *"not on PATH"* ]]
 }
 
-@test "copy_pi_roam_configs installs Pi's AGENTS.md and mcp.json into ~/.config/pi and keeps local prompts" {
+@test "copy_pi_roam_configs installs Pi's files into ~/.config/pi, even with XDG_CONFIG_HOME, and backs up local prompts" {
 	run bash -c '
 		set -e
 		home=$(mktemp -d)
@@ -66,16 +60,20 @@ setup() {
 		printf "{\"mcpServers\":{}}\n" >"$repo/configs/pi/mcp.json"
 		printf "repo prompt\n" >"$repo/configs/pi-roam/prompts/review.md"
 		printf "mine\n" >"$home/.config/pi/prompts/local.md"
+		printf "my edit\n" >"$home/.config/pi/prompts/review.md"
 		printf "#!/bin/sh\n" >"$home/.local/bin/pi-roam"
 		chmod +x "$home/.local/bin/pi-roam"
-		export HOME="$home" DRY_RUN=false
+		# Roam reads agent files from ~/.config/pi whatever XDG_CONFIG_HOME says.
+		export HOME="$home" DRY_RUN=false XDG_CONFIG_HOME="$home/xdg"
 		source "$1/cli.sh"
 		SCRIPT_DIR="$repo"
 		copy_pi_roam_configs
 		cmp "$repo/configs/pi/AGENTS.md" "$home/.config/pi/AGENTS.md"
 		cmp "$repo/configs/pi/mcp.json" "$home/.config/pi/mcp.json"
-		[ -f "$home/.config/pi/prompts/review.md" ]
+		[ "$(cat "$home/.config/pi/prompts/review.md")" = "repo prompt" ]
+		[ "$(cat "$home/.config/pi/prompts/review.md.bak")" = "my edit" ]
 		[ -f "$home/.config/pi/prompts/local.md" ]
+		[ ! -e "$home/xdg/pi" ]
 		# Roam never reads ~/.pi/, so nothing may land there.
 		[ ! -e "$home/.pi" ]
 	' _ "$REPO_ROOT"
