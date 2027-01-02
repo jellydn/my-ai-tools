@@ -121,8 +121,8 @@ case "$*" in
 "system df"*) printf 'Build Cache\t0B\t0B\n' ;;
 "buildx version") [ -z "$NO_BUILDX" ] || exit 1 ;;
 "context ls"*) printf 'default\tunix://%s\norbstack\tunix:///nonexistent/orbstack/docker.sock\nremote\ttcp://10.0.0.2:2375\n' "$LIVE_SOCK" ;;
-"--context kiri ps -a --filter name=^buildx_buildkit_kiri-build0$"*) echo running ;;
-"-H unix:///var/run/idle.sock ps -a --filter name=^buildx_buildkit_idle0$"*) echo exited ;;
+"--context kiri ps -a --filter name=^buildx_buildkit_kiri-build0$"*) echo "running Up 2 days${KIRI_PAUSED:+ (Paused)}" ;;
+"-H unix:///var/run/idle.sock ps -a --filter name=^buildx_buildkit_idle0$"*) echo "exited Exited (1) 5 minutes ago" ;;
 "buildx du --builder kiri") printf 'ID\tRECLAIMABLE\tSIZE\nabc\ttrue\t9.8GB\nReclaimable:\t9.1GB\nTotal:\t9.8GB\n' ;;
 buildx*) exit 1 ;;
 esac
@@ -142,6 +142,14 @@ DOCKER
 	# Only buildx version and the du of the running node may run.
 	run grep '^buildx' "$DOCKER_LOG"
 	[ "$output" = $'buildx version\nbuildx du --builder kiri' ]
+
+	# m1-mac: Kiri's ps said running for a paused builder, and du unpaused it.
+	: >"$DOCKER_LOG"
+	KIRI_PAUSED=1 run_survey
+	run awk -F'\t' '$4 == "buildx:kiri" {print $3}' <<<"$output"
+	[ "$output" = "buildx docker-container builder, paused, not measured" ]
+	run grep -c '^buildx du' "$DOCKER_LOG"
+	[ "$output" = 0 ]
 
 	NO_BUILDX=1 run_survey
 	[ "$status" -eq 0 ]
