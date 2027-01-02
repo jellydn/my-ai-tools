@@ -3544,7 +3544,7 @@ pi-roam plugin list
 pi-roam status
 ```
 
-[`configs/pi-roam/examples/hello/`](configs/pi-roam/examples/hello/) is a starter plugin made with `pi-roam plugin new`. For an always-on server (launchd or systemd running `pi-roam server`) and for remote access through your own tunnel, see [`configs/pi-roam/README.md`](configs/pi-roam/README.md).
+[`configs/pi-roam/plannotator-inbox/`](configs/pi-roam/plannotator-inbox/) is a Roam plugin (`jellydn.inbox`) that gives agents the Plannotator Inbox tools. For an always-on server (launchd or systemd running `pi-roam server`) and for remote access through your own tunnel, see [`configs/pi-roam/README.md`](configs/pi-roam/README.md).
 
 </details>
 

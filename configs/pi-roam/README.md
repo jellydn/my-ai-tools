@@ -32,18 +32,26 @@ Plugins install on the running server from npm, git, or a folder:
 ```bash
 pi-roam plugin install npm:<package>[@version]
 pi-roam plugin install git:github.com/<owner>/<repo>[@ref]
-pi-roam plugin install ./configs/pi-roam/examples/hello
+pi-roam plugin install ./configs/pi-roam/plannotator-inbox
 pi-roam plugin list
 pi-roam plugin remove <source>
 ```
 
-[`examples/hello/`](examples/hello/) is the starter that `pi-roam plugin new` makes (a counter with a view), named `jellydn.hello`. `pi-roam plugin check` reports no findings for it. Start your own plugin from a copy, or scaffold a fresh one:
+[`plannotator-inbox/`](plannotator-inbox/) is a real plugin, `jellydn.inbox`. It gives Roam agents the Plannotator Inbox on the server machine: send, read, search, resolve, and plans tools, each with its own switch. See its [README](plannotator-inbox/README.md).
+
+For Inbox access without a plugin, add Plannotator's MCP server to `~/.config/pi/mcp.json` instead. Under launchd or systemd, use the full path to `plannotator`, because `~/.local/bin` is often not on `PATH` there:
+
+```json
+{ "mcpServers": { "plannotator-inbox": { "command": "plannotator", "args": ["inbox", "mcp"] } } }
+```
+
+To start your own plugin, scaffold one:
 
 ```bash
 pi-roam plugin new ./my-plugin --name <you>.<plugin> --description "What it does"
 ```
 
-Plugin names must use one-word parts (`jellydn.hello`, not `my-ai-tools.hello`), because Roam turns the name into tool names.
+Plugin names must use one-word parts (`jellydn.inbox`, not `my-ai-tools.inbox`), because Roam turns the name into tool names.
 
 ## Always-on server
 

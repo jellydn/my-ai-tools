@@ -20,7 +20,7 @@ Roam reads `~/.config/pi/`, never `~/.pi/`. On Linux, an absolute `XDG_CONFIG_HO
 ## In my-ai-tools
 
 - Opt-in install: `./cli.sh --with-tools=pi-roam` (off the `-y` allowlist while alpha). Installer: `lib/install-pi-roam.sh`.
-- One source with Pi: `AGENTS.md` and `mcp.json` install from `configs/pi/`. `configs/pi-roam/` holds only Roam-only content (`prompts/`, the README, and `examples/hello/`, a plugin made with `pi-roam plugin new`).
+- One source with Pi: `AGENTS.md` and `mcp.json` install from `configs/pi/`. `configs/pi-roam/` holds only Roam-only content (`prompts/`, the README, and `plannotator-inbox/`, the `jellydn.inbox` plugin that gives agents the Plannotator Inbox tools).
 - `~/.config/pi/skills` links to `~/.agents/skills` like other tools.
 - Prompts install with a `.bak` of a same-named local prompt.
 - `generate.sh` exports only `prompts/` and warns on drift in `AGENTS.md` and `mcp.json`.

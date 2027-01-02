@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "jellydn.inbox",
+	"version": "0.1.0",
+	"title": "Plannotator Inbox",
+	"description": "Lets agents write to and read the person's Plannotator Inbox on this computer: messages, questions, replies and plans.",
+	"icon": "inbox",
+	"requires": ["pi.harness"]
+}
