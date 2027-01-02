@@ -181,15 +181,30 @@ if command -v docker >/dev/null 2>&1; then
 				info=$(docker buildx inspect "$name" 2>/dev/null) || continue
 				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
 				[ "$driver" = docker ] && continue
+				nodes=$(awk '/^Nodes:/ {n = 1} n && $1 == "Name:" {node = $2} n && $1 == "Endpoint:" {print $2 "/" node}' <<<"$info" | sort | paste -sd, -)
+				printf '%s\t%s\n' "${nodes:-builder/$name}" "$name"
+			done |
+			# Several builders can share one BuildKit node, and so one cache.
+			# Give each node set one row, named after its first builder.
+			awk -F'\t' '
+				!($1 in first) {first[$1] = $2; order[++n] = $1; next}
+				{also[$1] = also[$1] (also[$1] == "" ? "" : ",") $2}
+				END {for (i = 1; i <= n; i++) print first[order[i]] "\t" also[order[i]]}
+			' |
+			while IFS=$'\t' read -r name also; do
+				info=$(docker buildx inspect "$name" 2>/dev/null) || continue
+				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
+				nodes=$(awk '/^Nodes:/ {n = 1} n && $1 == "Name:" {print $2}' <<<"$info" | paste -sd, -)
+				shared=${nodes:+node $nodes, }${also:+also builder $also, }
 				# buildx du starts a stopped builder, so measure only running ones.
 				if ! grep -q '^Status: *running' <<<"$info"; then
-					row docker - "buildx $driver builder, not running, not measured" "buildx:$name"
+					row docker - "buildx $driver builder, ${shared}not running, not measured" "buildx:$name"
 					continue
 				fi
 				du_out=$(docker buildx du --builder "$name" 2>/dev/null) || true
 				total=$(awk '$1 == "Total:" {print $2}' <<<"$du_out")
 				reclaimable=$(awk '$1 == "Reclaimable:" {print $2}' <<<"$du_out")
-				row docker - "buildx $driver builder, size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
+				row docker - "buildx $driver builder, ${shared}size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
 			done || true
 	fi
 fi
