@@ -6,7 +6,7 @@
 ./cli.sh --with-tools=pi-roam          # or: install.sh --with-tools=pi-roam
 ```
 
-The installer runs the upstream script (`curl -fsSL https://pi.dev/roam/install.sh | sh -s -- --yes`). That script installs the server only, with its own Node build, links `~/.local/bin/pi-roam`, and enrolls nothing with Radius. On Windows the installer runs `install.ps1` instead (server only).
+The installer runs the upstream script (`curl -fsSL https://pi.dev/roam/install.sh | sh -s -- --yes`). That script installs the server only, with its own Node build, links `~/.local/bin/pi-roam`, and enrolls nothing with Radius. On Windows the installer only prints the manual command, `powershell -c "irm https://pi.dev/roam/install.ps1 | iex"`, because that script has no unattended mode: it starts the server at the end and fails when the start fails.
 
 ## Shared files, one source
 
