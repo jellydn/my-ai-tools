@@ -25,7 +25,7 @@ Roam reads `~/.config/pi/`, never `~/.pi/`. On Linux, an absolute `XDG_CONFIG_HO
 - Prompts install with a `.bak` of a same-named local prompt.
 - `generate.sh` exports only `prompts/` and warns on drift in `AGENTS.md` and `mcp.json`.
 - Plugins install on the running server: `pi-roam plugin install <npm:|git:|folder>`.
-- Remote access: Radius (`pi-roam login --radius`) or your own tunnel (`pi-roam restart --public-host <name>`; a running server refuses a plain `--public-host`). Always-on: run `pi-roam server` under launchd or systemd.
+- Remote access: Radius (`pi-roam login --radius`) or your own tunnel (`pi-roam restart --public-host <name>`; a running server refuses a plain `--public-host`; under a service manager, put the flag in its `pi-roam server` command). Always-on: run `pi-roam server` under launchd or systemd.
 
 ## Related
 

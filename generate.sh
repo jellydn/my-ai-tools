@@ -554,9 +554,12 @@ generate_pi_roam_configs() {
 
 	# Installed plugins and server/<name>/ are live per-machine state; only
 	# prompts are portable. Reinstall plugins with: pi-roam plugin install <source>
-	if [ -d "$roam_dir/prompts" ]; then
-		copy_directory "$roam_dir/prompts" "$SCRIPT_DIR/configs/pi-roam/prompts"
-	fi
+	# Roam reads only direct *.md prompts; this skips the installer's .bak files.
+	local prompt
+	for prompt in "$roam_dir/prompts"/*.md; do
+		[ -f "$prompt" ] || continue
+		copy_single "$prompt" "$SCRIPT_DIR/configs/pi-roam/prompts/$(basename "$prompt")"
+	done
 	log_success "Pi Roam configs generated"
 }
 

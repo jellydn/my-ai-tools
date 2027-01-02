@@ -112,7 +112,7 @@ load helpers
 	[ "$status" -eq 0 ]
 }
 
-@test "generate_pi_roam_configs exports prompts and reports AGENTS.md drift instead of forking it" {
+@test "generate_pi_roam_configs exports prompts without backups and reports AGENTS.md drift instead of forking it" {
 	run bash -c '
 		set -e
 		home=$(mktemp -d)
@@ -124,11 +124,14 @@ load helpers
 		printf "old roam agents\n" >"$home/.config/pi/AGENTS.md"
 		cp "$repo/configs/pi/mcp.json" "$home/.config/pi/mcp.json"
 		printf "review prompt\n" >"$home/.config/pi/prompts/review.md"
+		printf "stale\n" >"$home/.config/pi/prompts/review.md.bak"
 		export HOME="$home" DRY_RUN=false
 		source "$1/generate.sh"
 		SCRIPT_DIR="$repo"
 		generate_pi_roam_configs
 		[ -f "$repo/configs/pi-roam/prompts/review.md" ]
+		# Installer backups must never reach the repository.
+		[ ! -e "$repo/configs/pi-roam/prompts/review.md.bak" ]
 		# The shared source must keep the newer Pi content.
 		[ "$(cat "$repo/configs/pi/AGENTS.md")" = "new pi agents" ]
 		[ ! -e "$repo/configs/pi-roam/AGENTS.md" ]

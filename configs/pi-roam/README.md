@@ -23,7 +23,7 @@ Roam reads agent files from `~/.config/pi/` on every platform; on Linux, an abso
 
 `generate.sh` exports `~/.config/pi/prompts/` to `configs/pi-roam/prompts/`. It does not export `AGENTS.md` or `mcp.json`: when Roam's copy differs from `configs/pi/`, it prints a warning instead, because an older Roam copy would overwrite newer Pi edits.
 
-Not managed: installed plugins (`~/.config/pi/plugins/`, `~/.config/pi/server/<name>/plugins/`), per-server settings (`server/<name>/pi.json`, `models.json`), and server data. These are live, per-machine state.
+Not managed: installed plugins (`plugins/`, `server/<name>/plugins/`), per-server settings (`server/<name>/pi.json`, `models.json`), and server data. `pi-roam paths` prints where this machine keeps them. These are live, per-machine state.
 
 ## Plugins
 
@@ -88,7 +88,7 @@ Enable it with `systemctl --user enable --now pi-roam` (add `loginctl enable-lin
 The server listens on `http://localhost:8799` and trusts only loopback host names. Choose one way in:
 
 - **Radius** (Earendil's optional paid relay): `pi-roam login --radius` signs the server in and turns on remote access from any browser. No tunnel or open port needed.
-- **Your own tunnel or reverse proxy** (Cloudflare Tunnel, Caddy, nginx): point it at `http://localhost:8799`, then admit its host name with `pi-roam restart --public-host roam.example.com`. After you sign in, add the same name under Settings → Public address; the `--public-host` admission ends at `pi-roam stop`. The proxy must pass the browser's `Host` header and WebSocket upgrades (`/chord`). Caddy does both by default; nginx needs:
+- **Your own tunnel or reverse proxy** (Cloudflare Tunnel, Caddy, nginx): point it at `http://localhost:8799`, then admit its host name with `pi-roam restart --public-host roam.example.com`. Under launchd or systemd, put the flag in the service command instead (`pi-roam server --public-host roam.example.com`) and restart through the service manager, because `pi-roam restart` can leave systemd. After you sign in, add the same name under Settings → Public address; the `--public-host` admission ends at `pi-roam stop`. The proxy must pass the browser's `Host` header and WebSocket upgrades (`/chord`). Caddy does both by default; nginx needs:
 
   ```nginx
   proxy_set_header Host $http_host;
@@ -97,6 +97,6 @@ The server listens on `http://localhost:8799` and trusts only loopback host name
   proxy_set_header Connection "upgrade";
   ```
 
-  A proxy on another machine or outside a container also needs Roam to listen beyond loopback. `--host 0.0.0.0` lasts one start, so for an always-on service set `"host": "0.0.0.0"` in `~/.config/pi/server/default/pi.json`. Then firewall port 8799 so only the proxy can reach it: anyone who reaches the port skips the proxy's checks, and a host name is no access control. The hop from the proxy to Roam is clear text, sign-in tokens included, so keep it on a private network or a tunnel.
+  A proxy on another machine or outside a container also needs Roam to listen beyond loopback. `--host 0.0.0.0` lasts one start, so for an always-on service set `"host": "0.0.0.0"` in the server's `pi.json`, in the config folder that `pi-roam paths` prints (by default `~/.config/pi/server/default/`). Then firewall port 8799 so only the proxy can reach it: anyone who reaches the port skips the proxy's checks, and a host name is no access control. The hop from the proxy to Roam is clear text, sign-in tokens included, so keep it on a private network or a tunnel.
 
 Sign in on the server machine with `pi-roam login --link`, which prints a one-time owner link valid for 10 minutes.
