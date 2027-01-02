@@ -181,39 +181,43 @@ if command -v docker >/dev/null 2>&1; then
 			row docker - "buildx missing: skip docker builder prune" buildx
 		fi
 	else
-		# buildx inspect and du start a stopped docker-container builder, so read
-		# each builder's driver, first node, and status from buildx ls. Builder
-		# lines start at column 1, and node lines are indented. A builder that
-		# cannot load shows "error" in place of a driver, and buildx ls writes
-		# "Cannot load builder NAME: reason" to stderr.
+		# Any buildx ls or inspect call can start a stopped builder: on Kiri, it
+		# queries the default builder, and Kiri then starts its BuildKit
+		# container. So read builders from buildx's own files, and each node's
+		# state from docker ps, which starts nothing. Only the first node of a
+		# builder is read.
 		seen=""
-		docker buildx ls 2>&1 | awk '
-			/^NAME\/NODE/ || !NF { next }
-			/^Cannot load builder / {
-				n = $4; sub(/:$/, "", n)
-				msg = $0; sub(/^Cannot load builder [^:]*: */, "", msg)
-				reason[n] = msg
-				next
-			}
-			/^[^ \t]/ {
-				if ($2 == "*") $2 = $3
-				sub(/\*$/, "", $1)
-				name = $1; driver = $2
-				if (driver == "error") { failed[++nf] = name; name = "" }
-				next
-			}
-			name != "" {
-				gsub(/\\_/, "")
-				$0 = $0
-				if (driver ~ /^(docker-container|kubernetes|remote|cloud)$/) print name "\t" driver "\t" $2 "/" $1 "\t" $3
-				name = ""
-			}
-			END {
-				for (i = 1; i <= nf; i++) {
-					r = reason[failed[i]]
-					print failed[i] "\terror\t-\t" (r == "" ? "cannot load" : r)
-				}
-			}' | sort |
+		{
+			for f in "$HOME"/.docker/buildx/instances/*; do
+				[ -f "$f" ] || continue
+				json=$(tr -d '\n' <"$f")
+				driver=$(grep -o '"Driver": *"[^"]*"' <<<"$json" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/') || true
+				[[ "$driver" =~ ^(docker-container|kubernetes|remote|cloud)$ ]] || continue
+				nodes=${json#*\"Nodes\":}
+				node=$(grep -o '"Name": *"[^"]*"' <<<"$nodes" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/') || true
+				endpoint=$(grep -o '"Endpoint": *"[^"]*"' <<<"$nodes" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/') || true
+				case "$endpoint" in
+				*://*) target=(-H "$endpoint") ;;
+				*) target=(--context "$endpoint") ;;
+				esac
+				state=$(docker "${target[@]}" ps -a --filter "name=^buildx_buildkit_$node\$" --format '{{.State}}' 2>/dev/null | head -n 1) || true
+				case "$state" in
+				running) ;;
+				exited | created) state=stopped ;;
+				"") state="no container" ;;
+				esac
+				printf '%s\t%s\t%s\t%s\n' "$(basename "$f")" "$driver" "$endpoint/$node" "$state"
+			done
+			# buildx ls shows a builder for each Docker context, and an error for
+			# a context whose socket is gone, such as after an uninstall.
+			docker context ls --format '{{.Name}}\t{{.DockerEndpoint}}' 2>/dev/null |
+				while IFS=$'\t' read -r context endpoint; do
+					socket=${endpoint#unix://}
+					if [ "$socket" != "$endpoint" ] && [ ! -e "$socket" ]; then
+						printf '%s\terror\t-\tDocker socket %s is missing\n' "$context" "$socket"
+					fi
+				done || true
+		} | sort |
 			while IFS=$'\t' read -r name driver node status; do
 				# Do not prune a builder that cannot load; its cause needs the user.
 				if [ "$driver" = error ]; then
