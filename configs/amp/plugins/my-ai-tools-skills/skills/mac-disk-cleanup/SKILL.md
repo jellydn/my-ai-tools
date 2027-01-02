@@ -113,7 +113,8 @@ Under mise, plain `pnpm` can fail because the active Node has no pnpm. Use `mise
 **cargo:** delete only the extracted sources and checkouts. Cargo downloads them again when needed. Skip this step if `cargo` or `rustc` is running. Match the whole process name: `pgrep -f` always matches on macOS, because arguments show `PATH` or `CARGO_HOME` with `~/.cargo`, and a word match such as `rg -w cargo` also matches `cargo-nextest`.
 
 ```bash
-ps -axco comm | rg -x 'cargo|rustc' || rm -rf ~/.cargo/registry/src ~/.cargo/git/checkouts
+cargo_cache=("$HOME/.cargo/registry/src" "$HOME/.cargo/git/checkouts")
+ps -axco comm | rg -x 'cargo|rustc' || rm -rf -- "${cargo_cache[@]}"
 ```
 
 **Unused npx packages:** `npm cache clean` does not touch `~/.npm/_npx`, which can hold gigabytes. Keep every entry that a running process uses (MCP servers often run from it):
