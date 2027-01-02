@@ -1,13 +1,14 @@
 ---
 name: cost-review
-description: "Analyze AI coding spend across harnesses (Amp, Claude Code, Codex) and attribute cost changes with a five-term decomposition."
+description: "Analyze AI coding spend across Amp, Claude Code, and Codex with a five-term cost decomposition. Use when asked why spend rose or how to cut token cost."
 version: 1.0.0
 author: my-ai-tools
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when the user asks about AI spend, why a bill went up, or how to reduce token cost.
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [cost, tokens, analytics]
   audience: all
   workflow: cost-analysis
   related_skills: [retro, tmux]

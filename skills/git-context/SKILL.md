@@ -1,10 +1,12 @@
 ---
 name: "git-context"
-description: "Search git history for context — commit messages, blame, related changes, impact analysis"
+description: "Search git history for context: commit messages, blame, related changes, impact. Use to learn why code was written a certain way or find related changes."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use to understand why code was written a certain way or find related changes"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [git, history, search]
 ---
 
 # Git Context

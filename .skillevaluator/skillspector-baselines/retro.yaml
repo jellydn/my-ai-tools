@@ -1,0 +1,11 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:18c452f2445c1d594297c64c1c8a1d466196962b1ab97bba21c4f33b25f8fae1
+  rule_id: P6
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: P6 matches the phrase ''Output rules'', a reference
+    to the skill''s own output section; nothing exposes system prompts.'

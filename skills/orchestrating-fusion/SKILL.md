@@ -5,6 +5,8 @@ license: MIT
 compatibility: claude, opencode, amp, codex, gemini, cursor, pi, cline
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [orchestration, delegation]
   audience: all
   workflow: orchestration
 ---

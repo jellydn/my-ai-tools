@@ -118,7 +118,8 @@ within() {
 is_cache() {
 	local path="$1" dir
 	for dir in $CACHE_DIRS; do
-		case "/$path/" in */"$dir"/*) return 0 ;; esac
+		# Not case: Semgrep cannot parse a quoted variable in a case pattern.
+		[[ "/$path/" == */"$dir"/* ]] && return 0
 	done
 	return 1
 }
@@ -210,8 +211,9 @@ frontmatter_value() {
 # list_items "[a, b]": one item per line.
 list_items() {
 	local value="$1"
-	value="${value#[}"
-	value="${value%]}"
+	# Single quotes: Semgrep cannot parse a bare ] here, and SkillSpector cannot parse "]".
+	value="${value#'['}"
+	value="${value%']'}"
 	printf '%s\n' "$value" | tr ',' '\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
 		-e "/^'.*'\$/{s/^'//;s/'\$//;s/''/'/g;}" -e '/^".*"$/{s/^"//;s/"$//;}' | sed '/^$/d'
 }

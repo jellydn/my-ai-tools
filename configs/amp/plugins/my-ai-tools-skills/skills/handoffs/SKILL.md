@@ -1,11 +1,12 @@
 ---
 name: handoffs
-description: "Create handoff plans for continuing work across sessions"
+description: "Create handoff plans for continuing work across sessions. Use when ending a session to continue the work later with full context."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when ending a session and want to continue work later with full context
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [session-management, planning]
   audience: all
   workflow: workflow
 ---

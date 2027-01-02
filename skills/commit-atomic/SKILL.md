@@ -1,11 +1,12 @@
 ---
 name: commit-atomic
-description: "Group staged changes into atomic commits with commitizen convention"
+description: "Group staged changes into atomic commits with commitizen convention. Use when committing staged changes as focused commits, one per logical change."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when committing staged changes as focused, atomic commits grouped by logical change
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [git, commits]
   audience: all
   workflow: git
 ---

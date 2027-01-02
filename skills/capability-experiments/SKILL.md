@@ -1,10 +1,12 @@
 ---
 name: "capability-experiments"
-description: "Build an interactive report or experiment when the user asks to explore model capabilities."
+description: "Build an interactive report or experiment when the user asks to explore model capabilities. Use for rich outputs and interactive forms."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use for rich outputs, interactive forms, or exploring what next-gen models can do"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [experiments, reports, models]
 ---
 
 # Capability Experiments

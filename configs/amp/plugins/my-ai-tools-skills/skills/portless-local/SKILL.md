@@ -1,12 +1,13 @@
 ---
 name: portless-local
-description: "Replace port numbers with stable named .localhost URLs for local development"
+description: "Replace port numbers with stable named .localhost URLs for local development. Use when you want named local URLs instead of port numbers."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when you want clean, named URLs for local development instead of remembering port numbers
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [local-development, dev-servers]
   audience: all
   workflow: development
   source: vercel-labs/portless@7abf4df5d939fe3b527a120e20bc270c681c3536

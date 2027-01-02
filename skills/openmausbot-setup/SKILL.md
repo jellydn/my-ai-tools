@@ -1,13 +1,14 @@
 ---
 name: openmausbot-setup
-description: "Install OpenMausBot from source on a Mac at a pinned commit, with its justfile and mise-pinned Node, plus optional launchd agents so it starts at login."
+description: "Install OpenMausBot from source on a Mac at a pinned commit, with optional launchd login agents. Use to set it up on another Mac as it runs on acx-mac."
 version: 1.0.0
 author: my-ai-tools
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when the user wants OpenMausBot set up on another Mac the same way it runs on acx-mac, or wants it to start at login.
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [macos, setup, launchd]
   audience: all
   workflow: setup
   related_skills: [tmux, mac-disk-cleanup]

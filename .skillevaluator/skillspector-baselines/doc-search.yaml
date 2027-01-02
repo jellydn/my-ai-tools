@@ -1,0 +1,11 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:bef5e06701d03ed7a40893edace2cf271f38dae9910988403caea7e29d6c92b7
+  rule_id: RA1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: RA1 matches a maintenance step that tells the user
+    to update the docs-update skill; no self-modification.'

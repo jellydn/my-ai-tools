@@ -1,0 +1,10 @@
+version: 1
+baselines:
+  skills/code-quality-review: .skillevaluator/skillspector-baselines/code-quality-review.yaml
+  skills/doc-search: .skillevaluator/skillspector-baselines/doc-search.yaml
+  skills/draft-pull-request: .skillevaluator/skillspector-baselines/draft-pull-request.yaml
+  skills/implementation-logger: .skillevaluator/skillspector-baselines/implementation-logger.yaml
+  skills/mac-disk-cleanup: .skillevaluator/skillspector-baselines/mac-disk-cleanup.yaml
+  skills/openmausbot-setup: .skillevaluator/skillspector-baselines/openmausbot-setup.yaml
+  skills/portless-local: .skillevaluator/skillspector-baselines/portless-local.yaml
+  skills/retro: .skillevaluator/skillspector-baselines/retro.yaml

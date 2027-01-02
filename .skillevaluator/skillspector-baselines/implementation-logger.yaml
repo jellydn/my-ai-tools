@@ -1,0 +1,11 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:31b48983beb05c3204d2447994bc2b7f0382f27973973853abf44d94048ae43d
+  rule_id: PE3
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: PE3 matches ''Personal Access Token (PAT) flow'' in
+    an example decision log; no credential access.'

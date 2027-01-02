@@ -1,0 +1,36 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:051d5372fa078d9923fa56c4b5c4c531b6cb8debbba7888c20af91aee2d7b909
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:f27d25ae9d0470bcb381a66d7f2c4f8412c9c95d0c23bb6e19fc195f56fea72d
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:9d1e64ac0b5b9215c407276ce93b79c2da179231b657a3eed27c6c99528c9f63
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:4d1b3992e2bb97320916187552bf9b62016a92160f621729dfc1c27c2fd21ae4
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:16f34aabeecb2afb2d5a26bde45bff46158a2b131e8e2d215e3a69bdf5c75955
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'

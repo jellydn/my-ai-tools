@@ -1,11 +1,12 @@
 ---
 name: fresh-context-review
-description: "Review an artifact against acceptance criteria with a fresh-context agent that never sees the chat history."
+description: "Review an artifact against acceptance criteria with a fresh-context agent. Use after checks pass for an independent verdict on a spec, diff, or test output."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use after tests, lint, and type checks pass, to get an independent pass or fail verdict on a spec, diff, or test output
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [review, verification]
 ---
 
 # Fresh-Context Review

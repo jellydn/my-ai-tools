@@ -1,10 +1,12 @@
 ---
 name: "implementation-logger"
-description: "Log implementation decisions — tracks deviations from plan and captures rationale"
+description: "Log implementation decisions, deviations from plan, and their rationale. Use while implementing complex or uncertain changes."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use during implementation of complex or uncertain changes to track decisions"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [implementation, decision-log]
 ---
 
 # Implementation Logger

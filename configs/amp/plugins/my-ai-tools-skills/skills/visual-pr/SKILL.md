@@ -6,6 +6,8 @@ compatibility: Requires git, jq, and the GitHub CLI (gh)
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [github, pull-requests, visualization]
   audience: all
   workflow: git
 ---
