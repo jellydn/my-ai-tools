@@ -103,7 +103,7 @@ run_survey() {
 		large "$FAKE_HOME/Library/Application Support/Kiri")" ]
 }
 
-@test "survey measures each running buildx node once, reports load errors, and reports missing buildx" {
+@test "survey measures running non-default buildx builders and reports missing buildx" {
 	# Builder lines start at column 1 and node lines are indented, as in buildx ls.
 	cat >"$FAKE_BIN/docker" <<'DOCKER'
 #!/bin/sh
@@ -111,17 +111,22 @@ echo "$*" >>"$DOCKER_LOG"
 case "$1 $2" in
 "system df") printf 'Build Cache\t0B\t0B\n' ;;
 "buildx version") [ -z "$NO_BUILDX" ] || exit 1 ;;
-"buildx ls") printf '%s\n' 'NAME/NODE DRIVER/ENDPOINT STATUS' 'kiri docker-container' \
-	' \_ kiri-build0 kiri running' 'kiri-build* docker-container' ' \_ kiri-build0 kiri running' \
-	'idle docker-container' ' \_ idle0 unix:///var/run/docker.sock inactive' 'broken error' \
-	'default docker' ' \_ default default running' ;;
-"buildx inspect")
-	case "$3" in
-	default) printf 'Name: default\nDriver: docker\n\nNodes:\nName: default\nEndpoint: default\nStatus: running\n' ;;
-	idle) printf 'Name: idle\nDriver: docker-container\n\nNodes:\nName: idle0\nEndpoint: unix:///var/run/docker.sock\nStatus: inactive\n' ;;
-	broken) printf 'Name: broken\nDriver: \nError: failed to connect to the docker API\n' ;;
-	*) printf 'Name: %s\nDriver: docker-container\n\nNodes:\nName: kiri-build0\nEndpoint: kiri\nStatus: running\n' "$3" ;;
-	esac ;;
+"buildx ls")
+	# buildx ls output from m1-mac and acx-mac: kiri and kiri-build share one
+	# node, and orbstack and default cannot load. The reason goes to stderr.
+	echo 'Cannot load builder orbstack: failed to connect to the docker API' >&2
+	printf '%s\n' \
+		'NAME/NODE         DRIVER/ENDPOINT    STATUS    BUILDKIT   PLATFORMS' \
+		'kiri              docker-container' \
+		' \_ kiri-build0    \_ kiri           running   v0.33.1    linux/arm64' \
+		'kiri-build*       docker-container' \
+		' \_ kiri-build0    \_ kiri           running   v0.33.1    linux/arm64' \
+		'idle *            docker-container' \
+		' \_ idle0         \_ unix:///var/run/docker.sock stopped' \
+		'desktop           docker' \
+		' \_ desktop       \_ desktop        running   v0.33.1    linux/arm64' \
+		'orbstack                             error' \
+		'default                              error' ;;
 "buildx du") printf 'ID\tRECLAIMABLE\tSIZE\nabc\ttrue\t9.8GB\nReclaimable:\t9.1GB\nTotal:\t9.8GB\n' ;;
 esac
 DOCKER
@@ -133,18 +138,29 @@ DOCKER
 	run awk -F'\t' '$1 == "docker" {print $3 "\t" $4}' <<<"$output"
 	[ "$output" = "$(printf '%s\t%s\n' \
 		"size 0B, reclaimable 0B" "Build Cache" \
-		"buildx builder, error: failed to connect to the docker API, not measured" "buildx:broken" \
-		"buildx docker-container builder, node idle0, not running, not measured" "buildx:idle" \
-		"buildx docker-container builder, node kiri-build0, also builder kiri-build, size 9.8GB, reclaimable 9.1GB" "buildx:kiri")" ]
-	# Builders on one node share its cache, so it is measured once. buildx du
-	# would start a stopped builder, so only the running one is measured.
+		"buildx builder, error: cannot load, not measured" "buildx:default" \
+		"buildx docker-container builder, stopped, not measured" "buildx:idle" \
+		"buildx docker-container builder, size 9.8GB, reclaimable 9.1GB" "buildx:kiri" \
+		"same BuildKit node as buildx:kiri, not counted again" "buildx:kiri-build" \
+		"buildx builder, error: failed to connect to the docker API, not measured" "buildx:orbstack")" ]
+	# inspect and du start a stopped builder; the shared node is measured once.
 	run grep -c '^buildx du' "$DOCKER_LOG"
 	[ "$output" = 1 ]
+	run grep -c '^buildx inspect' "$DOCKER_LOG"
+	[ "$output" = 0 ]
 
 	NO_BUILDX=1 run_survey
 	[ "$status" -eq 0 ]
 	run awk -F'\t' '$1 == "docker" && $4 == "buildx" {print $3}' <<<"$output"
 	[ "$output" = "buildx missing: skip docker builder prune" ]
+
+	# acx-mac: the plugin link pointed into an uninstalled OrbStack.app.
+	local plugin="$FAKE_HOME/.docker/cli-plugins/docker-buildx"
+	mkdir -p "$(dirname "$plugin")"
+	ln -s /Applications/OrbStack.app/Contents/MacOS/xbin/docker-buildx "$plugin"
+	NO_BUILDX=1 run_survey
+	run awk -F'\t' '$1 == "docker" && $4 == "buildx" {print $3}' <<<"$output"
+	[ "$output" = "buildx missing (broken link $plugin): skip docker builder prune" ]
 }
 
 @test "survey sums small build folders, skips mise alias symlinks, and lists home only with --home" {

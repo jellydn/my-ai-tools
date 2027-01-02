@@ -48,8 +48,8 @@ It deletes nothing. Each row is `section<TAB>size_kb<TAB>detail<TAB>path`. The s
 | `free` | Free KB on the data volume. Record it as the baseline. |
 | `cache` | Rebuildable caches, which are the Phase 1 candidates. |
 | `large` | Known large folders that are Phase 2 candidates: Hugging Face and Ollama models, Android AVDs, Amp orb snapshots (`~/.local/state/amp-orbs`, 84 GiB on one Mac), the Kiri VM disk (`~/Library/Application Support/Kiri`, 57 GiB), OrbStack, Colima, and Playwright browsers. |
-| `tmp` | `acx-*` folders more than 3 days old, in two rows that always print: stale, and in use (the folder name appears in a running command, such as a `postgres -D` data folder). Also compile caches in `$TMPDIR`. |
-| `docker` | `docker system df`. The detail column holds Docker's own sizes. Also one `buildx:<name>` row for each distinct set of BuildKit nodes among buildx builders that do not use the `docker` driver, such as `docker-container` builders; `docker system df` does not count their build cache. Builders with the same node set share its cache, so they get one row, which names the first builder and lists the others (`also builder`). Builders that share only some nodes get separate rows. A row with `error:` means that buildx cannot load the builder (for example, `default` when its Docker socket is missing); do not prune it. A `buildx` row says that buildx is missing. |
+| `tmp` | `acx-*` folders more than 3 days old, in two rows that always print: stale, and in use (the folder name appears in a running command, such as a `postgres -D` data folder). A row with a count and size 0 lists empty folders. Also compile caches in `$TMPDIR`. |
+| `docker` | `docker system df`. The detail column holds Docker's own sizes. Also one `buildx:<name>` row for each buildx builder that does not use the `docker` driver, such as a `docker-container` builder; `docker system df` does not count their build cache. Builders that share one BuildKit node (on m1-mac, `kiri` and `kiri-build`) are measured once; prune one of them. A builder that cannot load (for example, one whose Docker socket is gone after an uninstall) gets a row with the error; do not prune it, and tell the user. A `buildx` row says that buildx is missing. |
 | `node` | Installed mise Node versions. Alias symlinks such as `lts` are skipped. |
 | `home` | Only with `--home`: the 25 largest entries in the home folder, without `~/Library` and the build roots. |
 | `build` | Cargo `target/`, `node_modules`, and `.venv` folders. The detail column holds the last Git activity date (UTC), found from the checkout's Git `index`, `HEAD`, and `logs/HEAD`, and from worktrees too. |
@@ -90,7 +90,7 @@ xcrun --find simctl >/dev/null 2>&1 && xcrun simctl delete unavailable   # needs
 rm -rf ~/Library/Developer/Xcode/DerivedData/*
 ```
 
-**Docker build cache:** `docker builder prune` needs buildx. If the survey has a `buildx missing` row, skip it. Otherwise prune the current builder, then each builder in the survey's `buildx:<name>` rows, because `docker system df` counts only the default builder (on one Mac it showed `Build Cache 0B`, but the `kiri` builder, on node `kiri-build0`, held 9.8 GB). Skip a builder while a build runs on it.
+**Docker build cache:** `docker builder prune` needs buildx. If the survey has a `buildx missing` row, skip it. Otherwise prune the current builder, then each builder in the survey's `buildx:<name>` rows, because `docker system df` counts only the default builder (on one Mac it showed `Build Cache 0B`, but the `kiri` builder, on node `kiri-build0`, held 9.8 GB). Skip a builder while a build runs on it, and skip a builder that the survey shows as stopped: `docker buildx prune`, `inspect`, and `du` start a stopped `docker-container` builder, and the rules forbid starting or stopping processes. `docker buildx ls` reads the status without starting anything.
 
 ```bash
 docker builder prune -f
@@ -189,5 +189,5 @@ Report:
 - **Folder modified times are a poor "last used" signal.** Use Git metadata and source file times.
 - **`lsof +D` is slow on large `node_modules` trees.** Run it per folder, and expect a long delete loop.
 - **Cargo caches can come back in minutes** when another build is running, even if `ps` found nothing a moment earlier.
-- **Some tools are missing.** With only the Command Line Tools, `xcrun simctl` does not exist; the Phase 1 command skips it. Without buildx, `docker builder prune` fails; skip it.
+- **Some tools are missing.** With only the Command Line Tools, `xcrun simctl` does not exist; the Phase 1 command skips it. Without buildx, `docker builder prune` fails; skip it. On acx-mac, `~/.docker/cli-plugins/docker-buildx` was a broken link to an uninstalled OrbStack, and the survey's `buildx` row names such a link. Kiri ships its own buildx (`/Applications/Kiri.app/Contents/Resources/bin/cli-plugins/docker-buildx`). Ask the user before you change the link.
 - **macOS shell differences:** BSD tools differ from GNU tools (for example, `head -0` fails). Prefer simple, portable flags.

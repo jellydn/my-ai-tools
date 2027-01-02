@@ -151,7 +151,7 @@ while IFS= read -r d; do
 	if grep -qF -- "$(basename "$d")" <<<"$commands"; then in_use+=("$d"); else stale+=("$d"); fi
 done <<<"$old"
 # Both rows always print, so a missing row means the survey failed. Each folder
-# is measured alone: one du call for all of them can exceed the argument limit.
+# is measured alone, because du with no folders would measure the cwd.
 tmp_row() {
 	local label="$1" kb=0 d
 	shift
@@ -173,47 +173,68 @@ if command -v docker >/dev/null 2>&1; then
 	# another driver, such as docker-container, keep their own cache.
 	# buildx updates its own state files in ~/.docker/buildx; no data changes.
 	if ! docker buildx version >/dev/null 2>&1; then
-		row docker - "buildx missing: skip docker builder prune" buildx
+		# An uninstalled Docker app (such as OrbStack) can leave this link behind.
+		plugin="$HOME/.docker/cli-plugins/docker-buildx"
+		if [ -L "$plugin" ] && [ ! -e "$plugin" ]; then
+			row docker - "buildx missing (broken link $plugin): skip docker builder prune" buildx
+		else
+			row docker - "buildx missing: skip docker builder prune" buildx
+		fi
 	else
-		# Builder lines start at column 1; their node lines are indented.
-		docker buildx ls 2>/dev/null | awk 'NR > 1 && /^[^ \t]/ {sub(/\*$/, "", $1); print $1}' | sort -u |
-			while IFS= read -r name; do
-				info=$(docker buildx inspect "$name" 2>/dev/null) || continue
-				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
-				[ "$driver" = docker ] && continue
-				nodes=$(awk '/^Nodes:/ {n = 1} n && $1 == "Name:" {node = $2} n && $1 == "Endpoint:" {print $2 "/" node}' <<<"$info" | sort | paste -sd, -)
-				# Distinct prefixes keep a builder without nodes apart from any node set.
-				if [ -n "$nodes" ]; then key="nodes=$nodes"; else key="builder=$name"; fi
-				printf '%s\t%s\n' "$key" "$name"
-			done |
-			# Several builders can share one BuildKit node, and so one cache.
-			# Give each complete node set one row, named after its first builder.
-			awk -F'\t' '
-				!($1 in first) {first[$1] = $2; order[++n] = $1; next}
-				{also[$1] = also[$1] (also[$1] == "" ? "" : ",") $2}
-				END {for (i = 1; i <= n; i++) print first[order[i]] "\t" also[order[i]]}
-			' |
-			while IFS=$'\t' read -r name also; do
-				info=$(docker buildx inspect "$name" 2>/dev/null) || continue
-				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
-				nodes=$(awk '/^Nodes:/ {n = 1} n && $1 == "Name:" {print $2}' <<<"$info" | paste -sd, -)
-				shared=${nodes:+node $nodes, }${also:+also builder $also, }
-				# A builder that buildx cannot load, such as default when its Docker
-				# socket is missing, has no driver and an Error line instead.
-				error=$(sed -n 's/^Error: *//p' <<<"$info" | head -n 1)
-				if [ -n "$error" ]; then
-					row docker - "buildx builder, ${shared}error: $error, not measured" "buildx:$name"
+		# buildx inspect and du start a stopped docker-container builder, so read
+		# each builder's driver, first node, and status from buildx ls. Builder
+		# lines start at column 1, and node lines are indented. A builder that
+		# cannot load shows "error" in place of a driver, and buildx ls writes
+		# "Cannot load builder NAME: reason" to stderr.
+		seen=""
+		docker buildx ls 2>&1 | awk '
+			/^NAME\/NODE/ || !NF { next }
+			/^Cannot load builder / {
+				n = $4; sub(/:$/, "", n)
+				msg = $0; sub(/^Cannot load builder [^:]*: */, "", msg)
+				reason[n] = msg
+				next
+			}
+			/^[^ \t]/ {
+				if ($2 == "*") $2 = $3
+				sub(/\*$/, "", $1)
+				name = $1; driver = $2
+				if (driver == "error") { failed[++nf] = name; name = "" }
+				next
+			}
+			name != "" {
+				gsub(/\\_/, "")
+				$0 = $0
+				if (driver ~ /^(docker-container|kubernetes|remote|cloud)$/) print name "\t" driver "\t" $2 "/" $1 "\t" $3
+				name = ""
+			}
+			END {
+				for (i = 1; i <= nf; i++) {
+					r = reason[failed[i]]
+					print failed[i] "\terror\t-\t" (r == "" ? "cannot load" : r)
+				}
+			}' | sort |
+			while IFS=$'\t' read -r name driver node status; do
+				# Do not prune a builder that cannot load; its cause needs the user.
+				if [ "$driver" = error ]; then
+					row docker - "buildx builder, error: $status, not measured" "buildx:$name"
 					continue
 				fi
-				# buildx du starts a stopped builder, so measure only running ones.
-				if ! grep -q '^Status: *running' <<<"$info"; then
-					row docker - "buildx $driver builder, ${shared}not running, not measured" "buildx:$name"
+				# Two builders can share one BuildKit node; count it once.
+				first=$(awk -F'\t' -v k="$node" '$1 == k {print $2}' <<<"$seen")
+				if [ -n "$first" ]; then
+					row docker - "same BuildKit node as buildx:$first, not counted again" "buildx:$name"
+					continue
+				fi
+				seen+="$node"$'\t'"$name"$'\n'
+				if [ "$status" != running ]; then
+					row docker - "buildx $driver builder, $status, not measured" "buildx:$name"
 					continue
 				fi
 				du_out=$(docker buildx du --builder "$name" 2>/dev/null) || true
 				total=$(awk '$1 == "Total:" {print $2}' <<<"$du_out")
 				reclaimable=$(awk '$1 == "Reclaimable:" {print $2}' <<<"$du_out")
-				row docker - "buildx $driver builder, ${shared}size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
+				row docker - "buildx $driver builder, size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
 			done || true
 	fi
 fi
