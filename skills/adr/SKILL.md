@@ -1,11 +1,12 @@
 ---
 name: adr
-description: "Record architecture decisions with ADRs — captures why, alternatives considered, and consequences"
+description: "Record architecture decisions with ADRs: why, alternatives, and consequences. Use when making, documenting, or tracking an architectural choice."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when managing architecture decisions, creating ADRs, or tracking architectural choices
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [architecture, documentation, adr]
   audience: all
   workflow: documentation
 ---

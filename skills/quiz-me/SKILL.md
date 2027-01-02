@@ -1,10 +1,12 @@
 ---
 name: "quiz-me"
-description: "Verify understanding after implementation with targeted quizzes"
+description: "Verify understanding after implementation with targeted quizzes. Use after completing complex work."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use after completing complex work to verify understanding"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [verification, learning]
 ---
 
 # Quiz Me

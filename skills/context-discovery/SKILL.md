@@ -1,10 +1,12 @@
 ---
 name: "context-discovery"
-description: "Use MCP tools to trace behavior that spans multiple modules or history sources."
+description: "Use MCP tools to trace behavior that spans multiple modules or history sources. Use before starting work to understand codebase context."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use before starting work to understand codebase context via available MCP tools"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [discovery, mcp, codebase-context]
 ---
 
 # Context Discovery

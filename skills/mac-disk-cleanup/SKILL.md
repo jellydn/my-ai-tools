@@ -1,13 +1,14 @@
 ---
 name: mac-disk-cleanup
-description: "Free Mac disk space in two phases: clear rebuildable caches without asking, then propose larger deletions for approval. Report the space freed."
+description: "Free Mac disk space: clear rebuildable caches, then propose larger deletions for approval. Use when a Mac is low on disk space or needs a cache cleanup."
 version: 1.0.0
 author: my-ai-tools
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when a Mac (for example acx-mac or m1-mac) is low on disk space, or the user asks to clean up caches, build output, or old checkouts.
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [macos, maintenance, disk-space]
   audience: all
   workflow: maintenance
   related_skills: [tmux]

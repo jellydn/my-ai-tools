@@ -4,6 +4,8 @@ description: "Recap a GitHub pull request, branch, commit, or local diff as an i
 builtin-tools:
   - render_pr_recap
 metadata:
+  author: my-ai-tools
+  tags: [github, pull-requests, code-review, amp]
   audience: all
   workflow: review
 ---

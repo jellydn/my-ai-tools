@@ -1,10 +1,12 @@
 ---
 name: "doc-search"
-description: "Search project documentation — ADRs, wiki entries, conventions via ripgrep, qmd, fff, and ctx"
+description: "Search project documentation (ADRs, wiki entries, conventions) with ripgrep, qmd, fff, and ctx. Use to find existing docs before writing new ones."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use when you need to find existing documentation before writing new docs"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [documentation, search]
 ---
 
 # Documentation Search

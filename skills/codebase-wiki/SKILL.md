@@ -1,11 +1,12 @@
 ---
 name: codebase-wiki
-description: "Maintain an evidence-backed wiki of a codebase's features, requirements, implementation, and test verification, kept current from Git changes"
+description: "Maintain an evidence-backed wiki of a codebase's features, requirements, code, and tests. Use to document features or find docs a change makes stale."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when documenting what a codebase does feature by feature, checking requirements against code and tests, finding features a change affects, or finding stale code documentation
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [documentation, knowledge-management, requirements]
   audience: all
   workflow: knowledge-management
 ---

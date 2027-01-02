@@ -1,11 +1,12 @@
 ---
 name: qmd-knowledge
-description: "Manage project knowledge with qmd — captures learnings, decisions, and conventions"
+description: "Manage project knowledge with qmd: learnings, decisions, and conventions. Use when recording or retrieving project knowledge and issue notes."
 license: MIT
 compatibility: cline, opencode, claude, amp, codex, gemini, cursor, pi
-hint: Use when recording or retrieving project knowledge, learnings, and issue notes
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [knowledge-management, qmd]
   audience: all
   workflow: knowledge-management
 ---

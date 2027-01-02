@@ -3,9 +3,10 @@ name: security-audit
 description: "Use when reviewing code for security vulnerabilities, hardening an application, or deriving security requirements from OWASP/ASVS guidance."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when auditing code for security vulnerabilities or hardening an application
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [security, owasp, code-review]
   audience: all
   workflow: security
 ---

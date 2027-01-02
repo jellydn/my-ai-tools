@@ -1,12 +1,13 @@
 ---
 name: pr
-description: "Write a fast-to-review pull request body with a visual summary, before/after evidence, and merge-risk analysis."
+description: "Write a fast-to-review pull request body with a visual summary, before/after evidence, and merge risk. Use when preparing or updating a PR for review."
 version: 1.0.0
 author: my-ai-tools
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when preparing or updating a pull request for human review.
 metadata:
+  author: my-ai-tools
+  tags: [github, pull-requests, documentation]
   audience: all
   workflow: git
   related_skills: [draft-pull-request, code-review, commit-atomic]

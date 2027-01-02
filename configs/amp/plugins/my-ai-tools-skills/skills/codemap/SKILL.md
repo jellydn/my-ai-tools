@@ -1,11 +1,12 @@
 ---
 name: codemap
-description: "Create a seven-document architecture map when the user asks to map a codebase."
+description: "Create a seven-document architecture map when the user asks to map a codebase. Use for documenting architecture or onboarding to a project."
 license: MIT
 compatibility: cline, opencode, claude, amp, codex, gemini, cursor, pi
-hint: Use when mapping codebase structure, documenting architecture, or onboarding to a project
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [architecture, documentation, onboarding]
   audience: all
   workflow: codebase-mapping
   source: glittercowboy/get-shit-done@bdcaab2c752d9a33a1a1ca9acf3a3c81fb991815

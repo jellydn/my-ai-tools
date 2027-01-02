@@ -1,14 +1,17 @@
 ---
 name: code-review
-description: "Review a branch, PR, or worktree diff for repository conventions and stated intent."
+description: "Review a branch, PR, or worktree diff for repository conventions and stated intent. Use when reviewing changes against a fixed point."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when reviewing a branch, PR, or work-in-progress changes against a fixed point — runs parallel Conventions (coding standards + clean code smells) and Intent sub-agents
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [code-review, conventions, git]
   audience: all
   workflow: code-quality
 ---
+
+# Code Review
 
 Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 

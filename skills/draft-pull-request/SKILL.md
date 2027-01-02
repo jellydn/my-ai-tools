@@ -1,12 +1,13 @@
 ---
 name: draft-pull-request
-description: "Draft pull requests with structured descriptions using gh CLI"
+description: "Draft pull requests with structured descriptions using gh CLI. Use when creating or updating a draft pull request."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when creating or updating a draft pull request with a structured description using gh CLI
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [git, github, pull-requests]
   audience: all
   workflow: git
 ---

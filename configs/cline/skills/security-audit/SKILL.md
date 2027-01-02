@@ -1,10 +1,15 @@
 ---
 name: security-audit
-description: Audit code for security vulnerabilities — read-only analysis
+description: "Audit code for security vulnerabilities — read-only analysis. Use when checking code for security issues."
 license: MIT
 compatibility: cline
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [security, code-review]
 ---
+
+# Security Audit
 
 You are a security engineer. Identify vulnerabilities and recommend fixes.
 

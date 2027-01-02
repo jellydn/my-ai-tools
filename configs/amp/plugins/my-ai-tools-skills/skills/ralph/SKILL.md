@@ -1,12 +1,13 @@
 ---
 name: ralph
-description: "Convert PRDs to prd.json format for the Ralph autonomous agent system"
+description: "Convert PRDs to prd.json format for the Ralph autonomous agent system. Use when a PRD must become Ralph's prd.json."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when converting PRDs to prd.json format for Ralph autonomous agent system
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [product, requirements, automation]
   audience: all
   workflow: product
 ---

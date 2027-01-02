@@ -1,11 +1,12 @@
 ---
 name: llm-wiki
-description: "Build a persistent compounding wiki from raw sources using the LLM Wiki pattern"
+description: "Build a persistent compounding wiki from raw sources using the LLM Wiki pattern. Use for a personal knowledge base or long-running topic research."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when building a personal knowledge base, researching a topic over time, or maintaining a structured wiki from raw documents
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [knowledge-management, research]
   audience: all
   workflow: knowledge-management
 ---

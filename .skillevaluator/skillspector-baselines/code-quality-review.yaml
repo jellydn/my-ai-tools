@@ -1,0 +1,11 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:c494c883b34119f660fc574b763e255a03ef239db03437ae3319043b6ed1e7f2
+  rule_id: RA1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: RA1 matches review guidance about checks at a trust
+    boundary; the skill never edits itself or its checks.'

@@ -1,10 +1,15 @@
 ---
 name: code-reviewer
-description: Review code for quality, security, and best practices — read-only analysis
+description: "Review code for quality, security, and best practices — read-only analysis. Use when reviewing code changes."
 license: MIT
 compatibility: amp
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [code-review, quality]
 ---
+
+# Code Reviewer
 
 You are an expert code reviewer. Provide thorough, constructive code reviews.
 
