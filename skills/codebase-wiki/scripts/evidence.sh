@@ -95,7 +95,8 @@ cd "$(git rev-parse --show-toplevel)"
 # Fails for absolute paths and paths with "..", which git status never prints.
 norm_path() {
 	local part out="" parts=()
-	case "$1" in /*) return 1 ;; esac
+	# Not case: the CI image's Semgrep (1.182) cannot parse a one-line case with a /* pattern.
+	[[ "$1" == /* ]] && return 1
 	# read -a splits without pathname expansion, so "src/a*.json" stays literal.
 	IFS=/ read -r -a parts <<<"$1"
 	for part in ${parts[@]+"${parts[@]}"}; do
@@ -251,9 +252,10 @@ cmd_stale() {
 			incomplete=1
 		# A path that exists nowhere is a typo or a quoting the parser does not
 		# decode; git would match nothing and report the page as current.
+		# The checks avoid "! { ...; }", which the CI image's Semgrep (1.182) cannot parse.
 		elif [ ! -e "$q" ] && ! git cat-file -e "HEAD:$q" 2>/dev/null &&
-			! { [ -n "$checked" ] && git cat-file -e "$checked:$q" 2>/dev/null; } &&
-			! { [ -n "$verified" ] && git cat-file -e "$verified:$q" 2>/dev/null; }; then
+			{ [ -z "$checked" ] || ! git cat-file -e "$checked:$q" 2>/dev/null; } &&
+			{ [ -z "$verified" ] || ! git cat-file -e "$verified:$q" 2>/dev/null; }; then
 			echo "INCOMPLETE unknown-path $p"
 			incomplete=1
 		else
