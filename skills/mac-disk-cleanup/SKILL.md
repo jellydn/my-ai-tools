@@ -37,7 +37,9 @@ bash scripts/survey.sh ~/src ~/Projects ~/work > /tmp/disk-survey-before.tsv   #
 bash scripts/survey.sh --home --min-mb 200 > /tmp/disk-survey-before.tsv      # options
 ```
 
-On m1-mac a run without the home section took about 50 seconds. `--home` also measures every home folder, which added about 3 minutes there, so add it only when the other sections do not explain the used space. `--min-mb N` sets the smallest build folder to list (default 50 MB). The smaller folders are summed into one row.
+On m1-mac a run without the home section took about 50 seconds. `--home` also measures every home folder, which added about 3 minutes there, so add it only when the other sections do not explain the used space. `--home` skips `~/Library`; the `large` section measures the known large folders there, such as Kiri. `--min-mb N` sets the smallest build folder to list (default 50 MB). The smaller folders are summed into one row.
+
+**Check that the last row is `end`.** If the survey runs in a background job and the shell ends the job, the output stops early with no error. Run it in the foreground or in tmux.
 
 It deletes nothing. Each row is `section<TAB>size_kb<TAB>detail<TAB>path`. The sections always come in the same order, and the rows are sorted by size and then path, so two runs on an unchanged disk give the same output. Compare two runs with `diff`.
 
@@ -45,11 +47,13 @@ It deletes nothing. Each row is `section<TAB>size_kb<TAB>detail<TAB>path`. The s
 | --- | --- |
 | `free` | Free KB on the data volume. Record it as the baseline. |
 | `cache` | Rebuildable caches, which are the Phase 1 candidates. |
-| `tmp` | `acx-*` folders more than 3 days old, in two rows: stale, and in use (the folder name appears in a running command, such as a `postgres -D` data folder). Also compile caches in `$TMPDIR`. |
-| `docker` | `docker system df`. The detail column holds Docker's own sizes. |
+| `large` | Known large folders that are Phase 2 candidates: Hugging Face and Ollama models, Android AVDs, Amp orb snapshots (`~/.local/state/amp-orbs`, 84 GiB on one Mac), the Kiri VM disk (`~/Library/Application Support/Kiri`, 57 GiB), OrbStack, Colima, and Playwright browsers. |
+| `tmp` | `acx-*` folders more than 3 days old, in two rows that always print: stale, and in use (the folder name appears in a running command, such as a `postgres -D` data folder). Also compile caches in `$TMPDIR`. |
+| `docker` | `docker system df`. The detail column holds Docker's own sizes. Also one `buildx:<name>` row for each buildx builder that does not use the `docker` driver, such as a `docker-container` builder; `docker system df` does not count their build cache. A `buildx` row says that buildx is missing. |
 | `node` | Installed mise Node versions. Alias symlinks such as `lts` are skipped. |
 | `home` | Only with `--home`: the 25 largest entries in the home folder, without `~/Library` and the build roots. |
 | `build` | Cargo `target/`, `node_modules`, and `.venv` folders. The detail column holds the last Git activity date (UTC), found from the checkout's Git `index`, `HEAD`, and `logs/HEAD`, and from worktrees too. |
+| `end` | Always the last row. |
 
 **`node_modules` sizes are upper bounds on APFS.** `du` counts cloned files in full, and pnpm clones files from its store, so on m1-mac a 40 GiB `node_modules` total freed only 1 to 2 GiB. Report the `df` change.
 
@@ -64,10 +68,10 @@ If the user has FolderLens, it can find build output fast. Its headless mode wri
 
 Full paths and sizes are in `~/Library/Application Support/FolderLens/sizes.tsv`. **FolderLens sizes can be stale**: confirm each one with `du -sh` before you propose it.
 
-Before Phase 1, record which tools are busy:
+Before Phase 1, record which tools are busy. Match the process name (`comm`), not the arguments: arguments contain paths such as `~/.cargo/bin` in `PATH`, `/opt/homebrew`, and `node_modules`, so a pattern such as `bun` or `brew` matches almost every process.
 
 ```bash
-ps -axo pid,etime,args | rg -i 'cargo|rustc|pnpm|npm|bun|yarn|brew|uv |pip|docker|postgres|node' | rg -v 'rg -i'
+ps -axco pid,etime,comm | awk 'NR == 1 || $3 ~ /^(cargo|rustc|pnpm|npm|bun|yarn|brew|uv|pip3?|docker|buildkitd|postgres|node)$/'
 ```
 
 ## Step 2: Phase 1, rebuildable caches (no approval)
@@ -81,27 +85,34 @@ pip3 cache purge
 uv cache clean
 bun pm cache rm
 yarn cache clean
-docker builder prune -f
 docker image prune -f             # dangling images only
-xcrun simctl delete unavailable
+xcrun --find simctl >/dev/null 2>&1 && xcrun simctl delete unavailable   # needs full Xcode
 rm -rf ~/Library/Developer/Xcode/DerivedData/*
 ```
 
-**pnpm:** each pnpm version prunes only its own store. Find the active store, then prune each store with the matching version:
+**Docker build cache:** `docker builder prune` needs buildx. If the survey has a `buildx missing` row, skip it. Otherwise prune the current builder, then each builder in the survey's `buildx:<name>` rows, because `docker system df` counts only the default builder (on one Mac it showed `Build Cache 0B`, but the `kiri-build0` builder held 9.8 GB). Skip a builder while a build runs on it.
 
 ```bash
-pnpm store path
-pnpm store prune
-pnpm store prune --store-dir ~/.local/share/pnpm/store/v10    # if it exists
-npx -y pnpm@10 store prune --store-dir ~/Library/pnpm/store/v10   # v10 stores need pnpm 10
+docker builder prune -f
+docker buildx prune --builder kiri-build0 -f    # one command per buildx:<name> row
+```
+
+**pnpm:** each pnpm version prunes only its own store. Find the stores from the survey's `cache` rows (`ls ~/Library/pnpm/store ~/.local/share/pnpm/store` shows `v3`, `v10`, and so on), then prune each store with the matching version.
+
+**pnpm commands can download pnpm.** Under Corepack, any `pnpm` command, even `pnpm store path`, can download a pnpm version first (one run got pnpm 12). Do not run `pnpm store path`. Set `COREPACK_ENABLE_NETWORK=0` so that Corepack uses only the versions it already has; `npx -y pnpm@10` downloads pnpm 10 on purpose.
+
+```bash
+COREPACK_ENABLE_NETWORK=0 pnpm store prune
+COREPACK_ENABLE_NETWORK=0 pnpm store prune --store-dir ~/.local/share/pnpm/store/v10    # if it exists
+npx -y pnpm@10 store prune --store-dir ~/Library/pnpm/store/v10   # v10 stores need pnpm 10; downloads it
 ```
 
 Under mise, plain `pnpm` can fail because the active Node has no pnpm. Use `mise exec pnpm@<version> -- pnpm store prune`.
 
-**cargo:** delete only the extracted sources and checkouts. Cargo downloads them again when needed. Skip this step if `cargo` or `rustc` is running.
+**cargo:** delete only the extracted sources and checkouts. Cargo downloads them again when needed. Skip this step if `cargo` or `rustc` is running. Match the whole process name: `pgrep -f` always matches on macOS, because arguments show `PATH` or `CARGO_HOME` with `~/.cargo`, and a word match such as `rg -w cargo` also matches `cargo-nextest`.
 
 ```bash
-pgrep -fl 'cargo|rustc' || rm -rf ~/.cargo/registry/src ~/.cargo/git/checkouts
+ps -axco comm | rg -x 'cargo|rustc' || rm -rf ~/.cargo/registry/src ~/.cargo/git/checkouts
 ```
 
 **Unused npx packages:** `npm cache clean` does not touch `~/.npm/_npx`, which can hold gigabytes. Keep every entry that a running process uses (MCP servers often run from it):
@@ -132,7 +143,7 @@ Run the survey again and report the Phase 1 result before you continue.
 
 ## Step 3: Phase 2, larger items (ask first)
 
-Take the candidates from the survey's `build`, `node`, `docker`, and `home` rows, confirm each size with `du -sh`, and show the user one table: path, size, last used, and the risk of deleting it. Delete only the rows the user approves. Check each approved item again with `lsof` and `ps` immediately before you delete it.
+Take the candidates from the survey's `large`, `build`, `node`, `docker`, and `home` rows, confirm each size with `du -sh`, and show the user one table: path, size, last used, and the risk of deleting it. Delete only the rows the user approves. Check each approved item again with `lsof` and `ps` immediately before you delete it.
 
 | Item | How to find it | Check before deleting |
 | --- | --- | --- |
@@ -140,20 +151,21 @@ Take the candidates from the survey's `build`, `node`, `docker`, and `home` rows
 | `node_modules` and `.venv` in idle projects | `fd -HI -t d '^(node_modules\|\.venv)$' --max-depth 4 ~/src ~/Projects` | No dev server runs from the project. Judge "idle" by the Git `index`, `HEAD`, and `logs/HEAD` times and by source file times, not by the folder time. |
 | Old mise Node versions | `mise ls node` | No `mise.toml`, `.tool-versions`, `.nvmrc`, or `.node-version` pins it, and no process runs from it. Remove with `mise uninstall node@<version>`. |
 | Old checkouts in `~/src/tries` | `du -sh ~/src/tries/* \| sort -rh` | See [Old checkouts](#old-checkouts). |
-| Playwright browsers | `~/Library/Caches/ms-playwright` | No test run is active. |
+| Playwright browsers | `large` row `~/Library/Caches/ms-playwright` | No test run is active. |
 | Docker unused volumes and tagged images | `docker system df -v` | Volumes can hold database data. List them by name and ask about each one. |
-| Hugging Face models | `~/.cache/huggingface` | Large and slow to download again. |
-| VM images and Android AVDs (example: the `acx-pixel7` emulator image, 13 GB on acx-mac) | smolvm folders, `~/.android/avd` (`emulator -list-avds`) | No VM or emulator is running (`pgrep -fl 'qemu\|emulator'`). The AVD must be created again, and its emulator data is lost. |
-| Large app data (example: Kiri app data, 9.9 GB on acx-mac) | `~/Library/Application Support/*` | The app is not running (`pgrep -fl <app>`). Ask what the data holds; app data can be the user's only copy, so prefer clearing it in the app. |
+| Hugging Face and Ollama models | `large` rows `~/.cache/huggingface`, `~/.ollama/models` | No running process loads them: `lsof +D <folder>` shows memory-mapped model files, and `ps axo args \| rg -i 'llama\|ollama\|mlx\|vllm\|huggingface'` shows servers such as `llama-server -m <model>`. Large and slow to download again. |
+| Amp orb snapshots (84 GiB on one Mac) | `large` row `~/.local/state/amp-orbs`, then `du -sh ~/.local/state/amp-orbs/* \| sort -rh` | `lsof +D` shows no user. Ask which orbs the user still needs; a deleted snapshot cannot be resumed. |
+| VM images and Android AVDs (example: the `acx-pixel7` emulator image, 13 GB on acx-mac) | smolvm folders, `large` row `~/.android/avd` (`emulator -list-avds`) | No VM or emulator is running (`ps -axco comm \| rg -i 'qemu\|emulator'`). The AVD must be created again, and its emulator data is lost. |
+| VM disks and large app data (example: the Kiri VM disk, 57 GiB on one Mac) | `large` rows for Kiri, OrbStack, and Colima; `du -sh ~/Library/Application\ Support/* \| sort -rh` for other apps | The app is not running (`ps -axco comm \| rg -i <app>`). Ask what the data holds; a VM disk holds every container and volume, and app data can be the user's only copy, so prefer clearing it in the app. |
 
 ### Old checkouts
 
-In a checkout, most of the space is usually source and Git data, so deleting only its build output frees little. Before you delete a whole checkout:
+In a checkout, most of the space is usually source and Git data, so deleting only its build output frees little. List the worktrees with `git worktree list`; all worktrees of a repository share its branches, so check each checkout by its own `HEAD`. Before you delete a whole checkout:
 
-1. Check for commits that are not on a remote: `git log --branches --not --remotes --oneline`. If any exist, do not delete the checkout; tell the user.
+1. Check for commits that are not on a remote: `git log HEAD --not --remotes --oneline` in that checkout. `git log --branches` counts every branch of the shared repository, so it is wrong for a worktree. If you delete a main checkout (its `.git` is a folder), its other branches go too, so also run `git log --branches --not --remotes --oneline` there, and do not delete it while other worktrees use it. If any commits exist, do not delete the checkout; tell the user.
 2. Check for local-only work: `git status --porcelain` and `git stash list`.
 3. Back up local-only work to `~/Backups/tries-cleanup-<YYYY-MM-DD>/<checkout>/`: untracked files and scripts, the diff of tracked changes (`git diff HEAD > changes.patch`), and each stash (`git stash show -p stash@{N} > stash-N.patch`).
-4. Confirm that no process uses it (`lsof +D`, `ps`), then delete it.
+4. Confirm that no process uses it (`lsof +D`, `ps`), then delete it. Remove a worktree with `git -C <main checkout> worktree remove <path>` (add `--force` only after the backup), not `rm -rf`, so that Git also removes its metadata and its branch lock.
 
 ## Step 4: Report
 
@@ -172,10 +184,10 @@ Report:
 - **`du` and `df` disagree.** APFS clones and local Time Machine snapshots mean that deleting 99 GiB can free less (86 GiB in one run). Report the `df` number.
 - **Docker prunes free space inside a VM, not on macOS.** Docker on macOS runs in a VM (Docker Desktop, OrbStack, Colima, Kiri, and others). Pruning images, volumes, and build cache frees space only inside the VM disk image. If the image does not support discard (TRIM), macOS free space barely changes: on m1-mac, pruning 19 GB in the Kiri `data.img` (24 GiB) gave 1 GiB. Docker reuses that space, but to return it to macOS, the VM must stop and its disk image must be compacted. Ask the user before you do that. Report the `df` change, not the prune total.
 - **Free space moves on its own.** Other work on the Mac writes to disk while you clean. Measure right before and right after each step.
-- **`ps | grep` matches itself.** Filter out the search command (`rg -v 'rg |bash -c'`), or use `pgrep`.
+- **`ps | grep` matches itself and paths in arguments.** Match process names with `ps -axco comm`. Use `ps axo args` only to find paths, such as `postgres -D` data folders and `_npx` entries.
 - **`fd` skips gitignored folders by default.** Use `fd -HI`, or build output measures as 0.
 - **Folder modified times are a poor "last used" signal.** Use Git metadata and source file times.
 - **`lsof +D` is slow on large `node_modules` trees.** Run it per folder, and expect a long delete loop.
-- **Cargo caches can come back in minutes** when another build is running, even if `pgrep` found nothing a moment earlier.
-- **Some tools are missing.** A Mac without Xcode has no `xcrun simctl`; skip the step.
+- **Cargo caches can come back in minutes** when another build is running, even if `ps` found nothing a moment earlier.
+- **Some tools are missing.** With only the Command Line Tools, `xcrun simctl` does not exist; the Phase 1 command skips it. Without buildx, `docker builder prune` fails; skip it.
 - **macOS shell differences:** BSD tools differ from GNU tools (for example, `head -0` fails). Prefer simple, portable flags.

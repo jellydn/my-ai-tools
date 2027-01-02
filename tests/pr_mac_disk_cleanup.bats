@@ -9,7 +9,9 @@ setup() {
 	mkdir -p "$FAKE_HOME" "$FAKE_TMP" "$FAKE_BIN"
 	# The survey reads running commands from ps; tests control that list.
 	printf '#!/bin/sh\nprintf "%%s\\n" "${FAKE_PS:-}"\n' >"$FAKE_BIN/ps"
-	chmod +x "$FAKE_BIN/ps"
+	# Keep the host's Docker out: buildx writes its own state under ~/.docker.
+	printf '#!/bin/sh\nexit 1\n' >"$FAKE_BIN/docker"
+	chmod +x "$FAKE_BIN/ps" "$FAKE_BIN/docker"
 }
 
 fill() {
@@ -70,14 +72,75 @@ run_survey() {
 	# Free space is a live disk measurement; every other row must repeat.
 	local first
 	first=$(grep -v $'^free\t' <<<"$output")
-	[[ "$first" == *$'tmp\t'*$'\t1 older than 3 days\t'"$FAKE_TMP/acx-*"* ]]
-	[[ "$first" == *$'tmp\t'*$'\t1 in use\t'"$FAKE_TMP/acx-*"* ]]
+	# Each row includes at least a 16 KB blob, so a broken sum shows as 0.
+	run awk -F'\t' '$1 == "tmp" && $4 == "'"$FAKE_TMP/acx-*"'" && $2 >= 16 {print $3}' <<<"$first"
+	[ "$output" = $'1 older than 3 days\n1 in use' ]
 	[[ "$first" == *$'\t-\t'"$FAKE_TMP/node-compile-cache"* ]]
 	[[ "$first" == *$'cache\t'*$'\t-\t'"$FAKE_HOME/.npm/_npx"* ]]
 
 	run_survey
 	[ "$(grep -v $'^free\t' <<<"$output")" = "$first" ]
 	[ "$(tree_state)" = "$before" ]
+	[ "${lines[-1]}" = $'end\t-\tcomplete\t-' ]
+}
+
+@test "survey prints both tmp rows with no acx folders, and keeps models out of the cache section" {
+	fill "$FAKE_HOME/.cache/huggingface" 64
+	fill "$FAKE_HOME/.local/state/amp-orbs" 64
+	fill "$FAKE_HOME/Library/Application Support/Kiri" 64
+	fill "$FAKE_HOME/.npm/_cacache" 64
+
+	run_survey
+	[ "$status" -eq 0 ]
+	local first="$output"
+	run awk -F'\t' '$1 == "tmp" {print $2 "\t" $3}' <<<"$first"
+	[ "$output" = $'0\t0 older than 3 days\n0\t0 in use' ]
+	run awk -F'\t' '$1 == "cache" || $1 == "large" {print $1 "\t" $4}' <<<"$first"
+	[ "$output" = "$(printf '%s\t%s\n' \
+		cache "$FAKE_HOME/.npm/_cacache" \
+		large "$FAKE_HOME/.cache/huggingface" \
+		large "$FAKE_HOME/.local/state/amp-orbs" \
+		large "$FAKE_HOME/Library/Application Support/Kiri")" ]
+}
+
+@test "survey measures running non-default buildx builders and reports missing buildx" {
+	# Builder lines start at column 1 and node lines are indented, as in buildx ls.
+	cat >"$FAKE_BIN/docker" <<'DOCKER'
+#!/bin/sh
+echo "$*" >>"$DOCKER_LOG"
+case "$1 $2" in
+"system df") printf 'Build Cache\t0B\t0B\n' ;;
+"buildx version") [ -z "$NO_BUILDX" ] || exit 1 ;;
+"buildx ls") printf '%s\n' 'NAME/NODE DRIVER/ENDPOINT STATUS' 'kiri-build0* docker-container' \
+	' \_ kiri-build00 unix:///var/run/docker.sock running' 'idle docker-container' \
+	' \_ idle0 unix:///var/run/docker.sock inactive' 'default docker' ' \_ default default running' ;;
+"buildx inspect")
+	case "$3" in
+	default) printf 'Name: default\nDriver: docker\n\nNodes:\nStatus: running\n' ;;
+	idle) printf 'Name: idle\nDriver: docker-container\n\nNodes:\nStatus: inactive\n' ;;
+	*) printf 'Name: %s\nDriver: docker-container\n\nNodes:\nStatus: running\n' "$3" ;;
+	esac ;;
+"buildx du") printf 'ID\tRECLAIMABLE\tSIZE\nabc\ttrue\t9.8GB\nReclaimable:\t9.1GB\nTotal:\t9.8GB\n' ;;
+esac
+DOCKER
+	chmod +x "$FAKE_BIN/docker"
+	export DOCKER_LOG="$BATS_TEST_TMPDIR/docker.log"
+
+	run_survey
+	[ "$status" -eq 0 ]
+	run awk -F'\t' '$1 == "docker" {print $3 "\t" $4}' <<<"$output"
+	[ "$output" = "$(printf '%s\t%s\n' \
+		"size 0B, reclaimable 0B" "Build Cache" \
+		"buildx docker-container builder, not running, not measured" "buildx:idle" \
+		"buildx docker-container builder, size 9.8GB, reclaimable 9.1GB" "buildx:kiri-build0")" ]
+	# buildx du would start a stopped builder, so only the running one is measured.
+	run grep -c '^buildx du' "$DOCKER_LOG"
+	[ "$output" = 1 ]
+
+	NO_BUILDX=1 run_survey
+	[ "$status" -eq 0 ]
+	run awk -F'\t' '$1 == "docker" && $4 == "buildx" {print $3}' <<<"$output"
+	[ "$output" = "buildx missing: skip docker builder prune" ]
 }
 
 @test "survey sums small build folders, skips mise alias symlinks, and lists home only with --home" {

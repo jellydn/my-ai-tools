@@ -15,20 +15,25 @@ Read-only disk survey for mac-disk-cleanup. ROOTs are scanned for Rust
 target/, node_modules, and .venv folders (default: $HOME/src $HOME/Projects).
 
   --home      also list the 25 largest entries in $HOME (slow: it runs du on
-              the whole home folder). Skips ~/Library and the ROOTs.
+              the whole home folder). Skips ~/Library and the ROOTs; the
+              large section measures known large folders in ~/Library.
   --min-mb N  list build folders of at least N MB (default 50). Smaller
               folders are summed into one row.
 
 Rows: section<TAB>size_kb<TAB>detail<TAB>path
   free    free KB on the data volume
   cache   rebuildable caches (Phase 1 candidates)
-  tmp     acx-* test folders older than 3 days, split into stale and in use
-          (named in a running command, such as postgres -D), and compile caches
-  docker  docker system df (detail holds Docker's own sizes)
+  large   known large folders: models, emulator images, VM disks, orb
+          snapshots (Phase 2 candidates: ask first)
+  tmp     acx-* test folders older than 3 days, in two rows: stale, and in use
+          (named in a running command, such as postgres -D); compile caches
+  docker  docker system df (detail holds Docker's own sizes), and buildx
+          builders that docker system df does not count
   node    installed mise Node versions (alias symlinks skipped)
   home    with --home: the 25 largest entries in $HOME, without ~/Library and
           the ROOTs (the build section measures the ROOTs)
   build   build output; detail is the last Git activity date (UTC)
+  end     always the last row; if it is missing, the survey was cut off
 
 Sizes come from du. On APFS, du counts cloned files in full, so node_modules
 sizes (pnpm clones files from its store) are upper bounds: deleting a folder
@@ -112,7 +117,12 @@ CACHES=(
 	"$HOME/.cache/uv" "$HOME/Library/Caches/uv"
 	"$HOME/.cargo/registry" "$HOME/.cargo/git"
 	"$HOME/Library/Developer/Xcode/DerivedData" "$HOME/Library/Developer/CoreSimulator"
-	"$HOME/Library/Caches/ms-playwright" "$HOME/.cache/huggingface" "$HOME/.android/avd"
+)
+# Slow or impossible to get back, and live processes often use them.
+LARGE=(
+	"$HOME/.cache/huggingface" "$HOME/.ollama/models" "$HOME/.android/avd"
+	"$HOME/.local/state/amp-orbs" "$HOME/Library/Application Support/Kiri"
+	"$HOME/.orbstack" "$HOME/.colima" "$HOME/Library/Caches/ms-playwright"
 )
 
 printf '# section\tsize_kb\tdetail\tpath\n'
@@ -123,6 +133,10 @@ row free "$(df -k "$data" | awk 'NR==2 {print $4}')" - "$data"
 
 for d in "${CACHES[@]}"; do
 	if [ -e "$d" ]; then row cache "$(size_kb "$d")" - "$d"; fi
+done | by_size
+
+for d in "${LARGE[@]}"; do
+	if [ -e "$d" ]; then row large "$(size_kb "$d")" - "$d"; fi
 done | by_size
 
 tmp="${TMPDIR:-/tmp}"
@@ -136,11 +150,13 @@ while IFS= read -r d; do
 	[ -n "$d" ] || continue
 	if grep -qF -- "$(basename "$d")" <<<"$commands"; then in_use+=("$d"); else stale+=("$d"); fi
 done <<<"$old"
+# Both rows always print, so a missing row means the survey failed. Each folder
+# is measured alone: one du call for all of them can exceed the argument limit.
 tmp_row() {
-	local label="$1"
+	local label="$1" kb=0 d
 	shift
-	[ $# -gt 0 ] || return 0
-	row tmp "$( (du -sk "$@" 2>/dev/null || true) | awk '{s += $1} END {print s + 0}')" "$# $label" "$tmp/acx-*"
+	for d in "$@"; do kb=$((kb + $(size_kb "$d"))); done
+	row tmp "$kb" "$# $label" "$tmp/acx-*"
 }
 tmp_row "older than 3 days" ${stale[@]+"${stale[@]}"}
 tmp_row "in use" ${in_use[@]+"${in_use[@]}"}
@@ -153,6 +169,29 @@ if command -v docker >/dev/null 2>&1; then
 		while IFS=$'\t' read -r type size reclaimable; do
 			row docker - "size $size, reclaimable $reclaimable" "$type"
 		done || true
+	# docker system df counts only the default builder's cache. Builders with
+	# another driver, such as docker-container, keep their own cache.
+	# buildx updates its own state files in ~/.docker/buildx; no data changes.
+	if ! docker buildx version >/dev/null 2>&1; then
+		row docker - "buildx missing: skip docker builder prune" buildx
+	else
+		# Builder lines start at column 1; their node lines are indented.
+		docker buildx ls 2>/dev/null | awk 'NR > 1 && /^[^ \t]/ {sub(/\*$/, "", $1); print $1}' | sort -u |
+			while IFS= read -r name; do
+				info=$(docker buildx inspect "$name" 2>/dev/null) || continue
+				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
+				[ "$driver" = docker ] && continue
+				# buildx du starts a stopped builder, so measure only running ones.
+				if ! grep -q '^Status: *running' <<<"$info"; then
+					row docker - "buildx $driver builder, not running, not measured" "buildx:$name"
+					continue
+				fi
+				du_out=$(docker buildx du --builder "$name" 2>/dev/null) || true
+				total=$(awk '$1 == "Total:" {print $2}' <<<"$du_out")
+				reclaimable=$(awk '$1 == "Reclaimable:" {print $2}' <<<"$du_out")
+				row docker - "buildx $driver builder, size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
+			done || true
+	fi
 fi
 
 for d in "$HOME"/.local/share/mise/installs/node/*; do
@@ -193,3 +232,5 @@ awk -F'\t' -v min="$min_mb" '
 	$1 == "small" { n++; s += $2 }
 	END { if (n) printf "build\t%d\t%d folders under %d MB, not listed\t-\n", s, n, min }
 ' <<<"$build"
+# A shell that ends a background job cuts the output off without an error.
+row end - complete -
