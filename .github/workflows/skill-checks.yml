@@ -1,0 +1,28 @@
+# SkillEvaluator 1.5.0 Tier 1 checks, from NVIDIA/SkillEvaluator ci/bundles/1.5.0/skill-checks.yml.
+# Keep the workflow and image pins together; update both from a newer release bundle.
+name: Skill checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  skills:
+    uses: NVIDIA/SkillEvaluator/.github/workflows/evaluate-skills.yml@f6b4357ef8d2f0fa13642cccf7db324cb0d4a7d2
+    with:
+      image: ghcr.io/nvidia/skillevaluator-tier1@sha256:5c75c7fbb74be9a5c38648031a15a29c6e7ac8a79234cb8c37edfa1ae580e011
+      # configs/amp/plugins/my-ai-tools-skills/skills is a copy of skills; tests/pr_amp_skills_plugin.bats keeps them equal.
+      paths: |-
+        skills
+        configs/amp/skills
+        configs/cline/skills
+        configs/kimi-code/skills
+        configs/amp/plugins/pr-recap/skills
+      min-score: 70
+      # Reads .skillevaluator/skillspector-baselines.yaml and its baselines from the PR's target commit,
+      # so a pull request cannot approve its own exceptions.
+      security-baselines: true
+      scan-mode: auto
+      llm: false
