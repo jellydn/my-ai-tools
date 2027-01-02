@@ -266,12 +266,14 @@ case "$TYPE" in
 " > "$FILEPATH"
         fi
 
-        # Append the note
+        # Append the note. The placeholder is a variable: the CI image's Semgrep (1.182)
+        # cannot parse <!-- inside ${NOTE:-...}.
+        placeholder='<!-- Add note here -->'
         echo "
 
 ### $(date +"%Y-%m-%d %H:%M:%S")
 
-${NOTE:-<!-- Add note here -->}
+${NOTE:-$placeholder}
 
 " >> "$FILEPATH"
 
