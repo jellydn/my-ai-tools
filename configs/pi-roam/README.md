@@ -39,7 +39,7 @@ pi-roam plugin remove <source>
 
 [`plannotator-inbox/`](plannotator-inbox/) is a real plugin, `jellydn.inbox`. It gives Roam agents the Plannotator Inbox on the server machine: send, read, search, resolve, and plans tools, each with its own switch. See its [README](plannotator-inbox/README.md).
 
-For Inbox access without a plugin, add Plannotator's MCP server to `configs/pi/mcp.json` and rerun the installer. Do not edit `~/.config/pi/mcp.json` directly, because the installer overwrites it (the old file stays as `mcp.json.bak`). Pi CLI reads the same source file, so it gets the server too. Under launchd or systemd, use the full path to `plannotator`, because `~/.local/bin` is often not on `PATH` there:
+For Inbox access without a plugin, add Plannotator's MCP server to `configs/pi/mcp.json`, then run `./cli.sh --with-tools=pi-roam` from that checkout (`install.sh` clones a fresh copy, so it would miss your edit). Do not edit `~/.config/pi/mcp.json` directly, because the installer overwrites it (the old file stays as `mcp.json.bak`). Pi CLI reads the same source file, so it gets the server too. Under launchd or systemd, use the full path to `plannotator`, because `~/.local/bin` is often not on `PATH` there:
 
 ```json
 { "mcpServers": { "plannotator-inbox": { "command": "plannotator", "args": ["inbox", "mcp"] } } }
