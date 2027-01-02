@@ -182,10 +182,12 @@ if command -v docker >/dev/null 2>&1; then
 				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
 				[ "$driver" = docker ] && continue
 				nodes=$(awk '/^Nodes:/ {n = 1} n && $1 == "Name:" {node = $2} n && $1 == "Endpoint:" {print $2 "/" node}' <<<"$info" | sort | paste -sd, -)
-				printf '%s\t%s\n' "${nodes:-builder/$name}" "$name"
+				# Distinct prefixes keep a builder without nodes apart from any node set.
+				if [ -n "$nodes" ]; then key="nodes=$nodes"; else key="builder=$name"; fi
+				printf '%s\t%s\n' "$key" "$name"
 			done |
 			# Several builders can share one BuildKit node, and so one cache.
-			# Give each node set one row, named after its first builder.
+			# Give each complete node set one row, named after its first builder.
 			awk -F'\t' '
 				!($1 in first) {first[$1] = $2; order[++n] = $1; next}
 				{also[$1] = also[$1] (also[$1] == "" ? "" : ",") $2}
