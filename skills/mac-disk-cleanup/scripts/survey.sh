@@ -196,6 +196,13 @@ if command -v docker >/dev/null 2>&1; then
 				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
 				nodes=$(awk '/^Nodes:/ {n = 1} n && $1 == "Name:" {print $2}' <<<"$info" | paste -sd, -)
 				shared=${nodes:+node $nodes, }${also:+also builder $also, }
+				# A builder that buildx cannot load, such as default when its Docker
+				# socket is missing, has no driver and an Error line instead.
+				error=$(sed -n 's/^Error: *//p' <<<"$info" | head -n 1)
+				if [ -n "$error" ]; then
+					row docker - "buildx builder, ${shared}error: $error, not measured" "buildx:$name"
+					continue
+				fi
 				# buildx du starts a stopped builder, so measure only running ones.
 				if ! grep -q '^Status: *running' <<<"$info"; then
 					row docker - "buildx $driver builder, ${shared}not running, not measured" "buildx:$name"
