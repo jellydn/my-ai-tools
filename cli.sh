@@ -70,6 +70,8 @@ INSTALL_SEQUENCE=(
 	"kilo:install_kilo"
 	"reasonix:install_reasonix"
 	"pi:install_pi"
+	# Pi Roam (alpha) server; opt in with --with-tools=pi-roam. Off the -y allowlist.
+	"pi-roam:install_pi_roam"
 	"omp:install_omp"
 	"zaly:install_zaly"
 	"commandcode:install_commandcode"
@@ -656,6 +658,11 @@ copy_configurations() {
 		copy_pi_configs
 	else
 		log_info "Skipping pi config install (not in -y allowlist)"
+	fi
+	if tool_allowed "pi-roam"; then
+		copy_pi_roam_configs
+	else
+		log_info "Skipping pi-roam config install (not in -y allowlist)"
 	fi
 	if tool_allowed "omp"; then
 		copy_omp_configs
@@ -1832,6 +1839,35 @@ copy_pi_configs() {
 
 	log_success "Pi configs copied"
 }
+# Pi Roam shares Pi's agent files: AGENTS.md and mcp.json come from configs/pi/
+# so the two never drift. Only Roam-only content (prompts/) lives in
+# configs/pi-roam/. Skills reach Roam through the skills symlink that
+# create_tool_skills_symlinks makes in the family folder.
+copy_pi_roam_configs() {
+	local roam_dir roam_status
+	# Agent files are always in ~/.config/pi; XDG_CONFIG_HOME moves only server/.
+	roam_dir="$HOME/.config/pi"
+	roam_status=$(detect_tool --detailed "pi-roam" "$HOME/.local/bin/pi-roam") || roam_status="missing"
+	if [ "$roam_status" = "missing" ]; then
+		log_info "Pi Roam not detected - skipping Pi Roam config installation"
+		return 0
+	fi
+
+	log_info "Detected Pi Roam (via $roam_status)"
+	execute_quoted mkdir -p "$roam_dir"
+	copy_config_file "$SCRIPT_DIR/configs/pi/AGENTS.md" "$roam_dir/" || true
+	copy_config_file "$SCRIPT_DIR/configs/pi/mcp.json" "$roam_dir/" || true
+
+	# Roam reads only direct *.md files in prompts/. copy_config_file leaves a
+	# .bak of a same-named local prompt, and other local prompts stay.
+	local prompt
+	for prompt in "$SCRIPT_DIR/configs/pi-roam/prompts"/*.md; do
+		[ -f "$prompt" ] || continue
+		copy_config_file "$prompt" "$roam_dir/prompts/" || true
+	done
+
+	log_success "Pi Roam configs copied"
+}
 copy_omp_configs() {
 	local omp_status
 	omp_status=$(detect_tool --detailed "omp" "$HOME/.omp") || omp_status="missing"
@@ -2929,6 +2965,7 @@ create_tool_skills_symlinks() {
 		"opencode:$HOME/.config/opencode/skills"
 		"gemini:$HOME/.gemini/skills"
 		"pi:$HOME/.pi/skills"
+		"pi-roam:$HOME/.config/pi/skills"
 		"omp:$HOME/.omp/skills"
 		"cursor:$HOME/.cursor/skills"
 		"amp:$HOME/.config/amp/skills"

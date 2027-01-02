@@ -32,6 +32,7 @@ Catalog of all pages in this wiki. Updated on every ingest.
 | [[entities/my-ai-tools-repo]]          | Project | Monorepo structure, conventions, CI, testing      |
 | [[entities/ctx]]                       | Tool    | Agent-history search CLI with MCP server          |
 | [[entities/pi-agent]]                  | Tool    | Pi coding agent configs, models, packages, MCP    |
+| [[entities/pi-roam]]                   | Tool    | Pi Roam server: ~/.config/pi, plugins, remote use |
 | [[entities/mimo-code]]                 | Tool    | Xiaomi's persistent-memory OpenCode fork          |
 | [[entities/herdr]]                     | Tool    | Terminal-native agent multiplexer                 |
 | [[entities/subagent-infrastructure]]   | Arch    | Standardized agents across 12 AI coding tools     |

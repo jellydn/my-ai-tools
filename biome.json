@@ -5,6 +5,9 @@
 		"clientKind": "git",
 		"useIgnoreFile": true
 	},
+	"files": {
+		"includes": ["**", "!!configs/pi-roam/plannotator-inbox"]
+	},
 	"formatter": {
 		"enabled": true,
 		"indentStyle": "tab",

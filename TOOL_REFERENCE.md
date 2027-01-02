@@ -3509,6 +3509,47 @@ OmniRoute listens on `0.0.0.0` with no API-key requirement by default (its own s
 
 ---
 
+## 🧭 Pi Roam (Optional, alpha)
+
+[Pi Roam](https://pi.dev/roam) is Pi's self-hosted server: a browser UI for Pi sessions, plugins, and optional remote access. [Source](https://github.com/earendil-works/pi/tree/main/apps/roam) | [Docs](https://docs.earendil.com/pi/latest/roam)
+
+<details>
+<summary><strong>Installation &amp; Configuration</strong></summary>
+
+### Installation
+
+```bash
+curl -fsSL https://pi.dev/roam/install.sh | sh
+# or through this repository (off the default -y allowlist while Roam is alpha):
+./cli.sh --with-tools=pi-roam
+```
+
+| | |
+| --- | --- |
+| Binary | `pi-roam` (linked in `~/.local/bin`, bundles its own Node) |
+| Agent files | `~/.config/pi/` on every platform |
+| Server config and plugins | `~/.config/pi/server/<name>/`, `~/.config/pi/plugins/` (Linux: under `$XDG_CONFIG_HOME/pi` when absolute) |
+| Default address | `http://localhost:8799` |
+
+Roam never reads `~/.pi/`, where the Pi CLI keeps its files. The installer copies `configs/pi/AGENTS.md` and `configs/pi/mcp.json` into `~/.config/pi/`, links `~/.config/pi/skills` to `~/.agents/skills`, and adds `configs/pi-roam/prompts/` when it exists. Pi and Roam share one source, so edit `configs/pi/`. `generate.sh` exports only `~/.config/pi/prompts/` and warns when Roam's `AGENTS.md` or `mcp.json` differs from `configs/pi/`.
+
+### Usage
+
+```bash
+pi-roam                          # start the server in the background
+pi-roam login --link             # one-time owner link for this machine (10 minutes)
+pi-roam login --radius           # optional: remote access through Earendil's Radius
+pi-roam plugin install npm:<pkg> # also git:<host>/<path>[@ref] or a folder
+pi-roam plugin list
+pi-roam status
+```
+
+[`configs/pi-roam/plannotator-inbox/`](configs/pi-roam/plannotator-inbox/) is a Roam plugin (`jellydn.inbox`) that gives agents the Plannotator Inbox tools. For an always-on server (launchd or systemd running `pi-roam server`) and for remote access through your own tunnel, see [`configs/pi-roam/README.md`](configs/pi-roam/README.md).
+
+</details>
+
+---
+
 ## 🖥️ Devin CLI (Optional)
 
 [Devin CLI](https://devin.ai) is Cognition AI's coding agent for terminal and cloud workflows.

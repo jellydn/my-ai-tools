@@ -11,6 +11,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/install-deps.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/install-launcher.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/install-openmausbot.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/install-omniroute.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/install-pi-roam.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/install-gemini.sh"
 
 # ─── Shared helpers ────────────────────────────────────────────────
