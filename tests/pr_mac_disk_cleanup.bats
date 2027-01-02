@@ -143,12 +143,13 @@ DOCKER
 	run grep '^buildx' "$DOCKER_LOG"
 	[ "$output" = $'buildx version\nbuildx du --builder kiri' ]
 
-	# m1-mac: Kiri's ps said running for a paused builder, and du unpaused it.
+	# m1-mac: Kiri's ps says running for a paused builder, and on Kiri both
+	# docker system df and buildx du resume it.
 	: >"$DOCKER_LOG"
 	KIRI_PAUSED=1 run_survey
-	run awk -F'\t' '$4 == "buildx:kiri" {print $3}' <<<"$output"
-	[ "$output" = "buildx docker-container builder, paused, not measured" ]
-	run grep -c '^buildx du' "$DOCKER_LOG"
+	run awk -F'\t' '$4 == "buildx:kiri" || $4 == "system df" {print $3}' <<<"$output"
+	[ "$output" = $'docker system df not run: it resumes paused buildx builder kiri,kiri-build on Kiri\nbuildx docker-container builder, paused, not measured' ]
+	run grep -cE '^(system df|buildx du)' "$DOCKER_LOG"
 	[ "$output" = 0 ]
 
 	NO_BUILDX=1 run_survey

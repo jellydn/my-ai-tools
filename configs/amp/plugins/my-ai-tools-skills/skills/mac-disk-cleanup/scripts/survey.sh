@@ -165,29 +165,19 @@ for d in "$tmp"/node-compile-cache "$tmp"/tsx-cache*; do
 done | by_size
 
 if command -v docker >/dev/null 2>&1; then
-	docker system df --format '{{.Type}}\t{{.Size}}\t{{.Reclaimable}}' 2>/dev/null |
-		while IFS=$'\t' read -r type size reclaimable; do
-			row docker - "size $size, reclaimable $reclaimable" "$type"
-		done || true
 	# docker system df counts only the default builder's cache. Builders with
 	# another driver, such as docker-container, keep their own cache.
 	# buildx updates its own state files in ~/.docker/buildx; no data changes.
-	if ! docker buildx version >/dev/null 2>&1; then
-		# An uninstalled Docker app (such as OrbStack) can leave this link behind.
-		plugin="$HOME/.docker/cli-plugins/docker-buildx"
-		if [ -L "$plugin" ] && [ ! -e "$plugin" ]; then
-			row docker - "buildx missing (broken link $plugin): skip docker builder prune" buildx
-		else
-			row docker - "buildx missing: skip docker builder prune" buildx
-		fi
-	else
+	has_buildx=true
+	docker buildx version >/dev/null 2>&1 || has_buildx=false
+	builders=""
+	if $has_buildx; then
 		# Any buildx ls or inspect call can start a stopped builder: on Kiri, it
 		# queries the default builder, and Kiri then starts its BuildKit
 		# container. So read builders from buildx's own files, and each node's
 		# state from docker ps, which starts nothing. Only the first node of a
 		# builder is read.
-		seen=""
-		{
+		builders=$({
 			for f in "$HOME"/.docker/buildx/instances/*; do
 				[ -f "$f" ] || continue
 				json=$(tr -d '\n' <"$f")
@@ -220,29 +210,52 @@ if command -v docker >/dev/null 2>&1; then
 						printf '%s\terror\t-\tDocker socket %s is missing\n' "$context" "$socket"
 					fi
 				done || true
-		} | sort |
-			while IFS=$'\t' read -r name driver node status; do
-				# Do not prune a builder that cannot load; its cause needs the user.
-				if [ "$driver" = error ]; then
-					row docker - "buildx builder, error: $status, not measured" "buildx:$name"
-					continue
-				fi
-				# Two builders can share one BuildKit node; count it once.
-				first=$(awk -F'\t' -v k="$node" '$1 == k {print $2}' <<<"$seen")
-				if [ -n "$first" ]; then
-					row docker - "same BuildKit node as buildx:$first, not counted again" "buildx:$name"
-					continue
-				fi
-				seen+="$node"$'\t'"$name"$'\n'
-				if [ "$status" != running ]; then
-					row docker - "buildx $driver builder, $status, not measured" "buildx:$name"
-					continue
-				fi
-				du_out=$(docker buildx du --builder "$name" 2>/dev/null) || true
-				total=$(awk '$1 == "Total:" {print $2}' <<<"$du_out")
-				reclaimable=$(awk '$1 == "Reclaimable:" {print $2}' <<<"$du_out")
-				row docker - "buildx $driver builder, size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
+		} | sort)
+	fi
+	# On Kiri, docker system df resumes a paused BuildKit container, so read
+	# the builder states first and leave docker system df out if one is paused.
+	paused=$(awk -F'\t' '$4 == "paused" {print $1}' <<<"$builders" | paste -sd, -)
+	if [ -n "$paused" ]; then
+		row docker - "docker system df not run: it resumes paused buildx builder $paused on Kiri" "system df"
+	else
+		docker system df --format '{{.Type}}\t{{.Size}}\t{{.Reclaimable}}' 2>/dev/null |
+			while IFS=$'\t' read -r type size reclaimable; do
+				row docker - "size $size, reclaimable $reclaimable" "$type"
 			done || true
+	fi
+	if ! $has_buildx; then
+		# An uninstalled Docker app (such as OrbStack) can leave this link behind.
+		plugin="$HOME/.docker/cli-plugins/docker-buildx"
+		if [ -L "$plugin" ] && [ ! -e "$plugin" ]; then
+			row docker - "buildx missing (broken link $plugin): skip docker builder prune" buildx
+		else
+			row docker - "buildx missing: skip docker builder prune" buildx
+		fi
+	else
+		seen=""
+		while IFS=$'\t' read -r name driver node status; do
+			[ -n "$name" ] || continue
+			# Do not prune a builder that cannot load; its cause needs the user.
+			if [ "$driver" = error ]; then
+				row docker - "buildx builder, error: $status, not measured" "buildx:$name"
+				continue
+			fi
+			# Two builders can share one BuildKit node; count it once.
+			first=$(awk -F'\t' -v k="$node" '$1 == k {print $2}' <<<"$seen")
+			if [ -n "$first" ]; then
+				row docker - "same BuildKit node as buildx:$first, not counted again" "buildx:$name"
+				continue
+			fi
+			seen+="$node"$'\t'"$name"$'\n'
+			if [ "$status" != running ]; then
+				row docker - "buildx $driver builder, $status, not measured" "buildx:$name"
+				continue
+			fi
+			du_out=$(docker buildx du --builder "$name" </dev/null 2>/dev/null) || true
+			total=$(awk '$1 == "Total:" {print $2}' <<<"$du_out")
+			reclaimable=$(awk '$1 == "Reclaimable:" {print $2}' <<<"$du_out")
+			row docker - "buildx $driver builder, size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
+		done <<<"$builders"
 	fi
 fi
 
