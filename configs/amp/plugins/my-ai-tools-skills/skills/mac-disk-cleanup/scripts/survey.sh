@@ -170,48 +170,62 @@ if command -v docker >/dev/null 2>&1; then
 	# buildx updates its own state files in ~/.docker/buildx; no data changes.
 	has_buildx=true
 	docker buildx version >/dev/null 2>&1 || has_buildx=false
-	builders=""
-	if $has_buildx; then
-		# Any buildx ls or inspect call can start a stopped builder: on Kiri, it
-		# queries the default builder, and Kiri then starts its BuildKit
-		# container. So read builders from buildx's own files, and each node's
-		# state from docker ps, which starts nothing. Only the first node of a
-		# builder is read.
-		builders=$({
-			for f in "$HOME"/.docker/buildx/instances/*; do
-				[ -f "$f" ] || continue
-				json=$(tr -d '\n' <"$f")
-				driver=$(grep -o '"Driver": *"[^"]*"' <<<"$json" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/') || true
-				[[ "$driver" =~ ^(docker-container|kubernetes|remote|cloud)$ ]] || continue
-				nodes=${json#*\"Nodes\":}
-				node=$(grep -o '"Name": *"[^"]*"' <<<"$nodes" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/') || true
-				endpoint=$(grep -o '"Endpoint": *"[^"]*"' <<<"$nodes" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/') || true
+	# Any buildx ls or inspect call can start a stopped builder: on Kiri, it
+	# queries the default builder, and Kiri then starts its BuildKit
+	# container. So read builders from buildx's own files, in buildx's lookup
+	# order, and each node's state from docker ps, which starts nothing. Neither
+	# needs buildx, so a paused builder is found even when buildx is missing.
+	buildx_dir=${BUILDX_CONFIG:-${DOCKER_CONFIG:+$DOCKER_CONFIG/buildx}}
+	builders=$({
+		for f in "${buildx_dir:-$HOME/.docker/buildx}"/instances/*; do
+			[ -f "$f" ] || continue
+			name=$(basename "$f")
+			json=$(tr -d '\n' <"$f")
+			driver=$(grep -o '"Driver": *"[^"]*"' <<<"$json" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/') || true
+			[[ "$driver" =~ ^(docker-container|kubernetes|remote|cloud)$ ]] || continue
+			if [ "$driver" != docker-container ]; then
+				# These drivers run BuildKit where docker ps cannot see it.
+				printf '%s\t%s\t-/%s\tstate not checked\n' "$name" "$driver" "$name"
+				continue
+			fi
+			nodes=${json#*\"Nodes\":}
+			state="" key=""
+			# du works on every node, so the builder is paused if any node is
+			# paused, and running only if every node is running.
+			while IFS=$'\t' read -r node endpoint; do
 				case "$endpoint" in
 				*://*) target=(-H "$endpoint") ;;
 				*) target=(--context "$endpoint") ;;
 				esac
-				# Kiri reports a paused container as running, with "(Paused)" in its
-				# status, and buildx du unpauses it.
-				state=$(docker "${target[@]}" ps -a --filter "name=^buildx_buildkit_$node\$" --format '{{.State}} {{.Status}}' 2>/dev/null | head -n 1) || true
-				case "$state" in
-				*"(Paused)"* | paused*) state=paused ;;
-				running*) state=running ;;
-				exited* | created*) state=stopped ;;
-				"") state="no container" ;;
+				# Kiri reports a paused container as running, with "(Paused)" in
+				# its status, and buildx du unpauses it.
+				s=$(docker "${target[@]}" ps -a --filter "name=^buildx_buildkit_$node\$" --format '{{.State}} {{.Status}}' </dev/null 2>/dev/null | head -n 1) || true
+				case "$s" in
+				*"(Paused)"* | paused*) s=paused ;;
+				running*) s=running ;;
+				exited* | created*) s=stopped ;;
+				*) s="no container" ;;
 				esac
-				printf '%s\t%s\t%s\t%s\n' "$(basename "$f")" "$driver" "$endpoint/$node" "$state"
-			done
-			# buildx ls shows a builder for each Docker context, and an error for
-			# a context whose socket is gone, such as after an uninstall.
-			docker context ls --format '{{.Name}}\t{{.DockerEndpoint}}' 2>/dev/null |
-				while IFS=$'\t' read -r context endpoint; do
-					socket=${endpoint#unix://}
-					if [ "$socket" != "$endpoint" ] && [ ! -e "$socket" ]; then
-						printf '%s\terror\t-\tDocker socket %s is missing\n' "$context" "$socket"
-					fi
-				done || true
-		} | sort)
-	fi
+				key+="$endpoint/$node,"
+				case "$state" in
+				paused) ;;
+				"" | running) state=$s ;;
+				*) if [ "$s" = paused ]; then state=paused; fi ;;
+				esac
+			done < <(paste <(grep -o '"Name": *"[^"]*"' <<<"$nodes" | sed 's/.*"\([^"]*\)"$/\1/') \
+				<(grep -o '"Endpoint": *"[^"]*"' <<<"$nodes" | sed 's/.*"\([^"]*\)"$/\1/'))
+			printf '%s\t%s\t%s\t%s\n' "$name" "$driver" "${key%,}" "${state:-no container}"
+		done
+		# buildx ls shows a builder for each Docker context, and an error for a
+		# context whose socket is gone, such as after an uninstall.
+		docker context ls --format '{{.Name}}\t{{.DockerEndpoint}}' 2>/dev/null |
+			while IFS=$'\t' read -r context endpoint; do
+				socket=${endpoint#unix://}
+				if [ "$socket" != "$endpoint" ] && [ ! -e "$socket" ]; then
+					printf '%s\terror\t-\tDocker socket %s is missing\n' "$context" "$socket"
+				fi
+			done || true
+	} | sort)
 	# On Kiri, docker system df resumes a paused BuildKit container, so read
 	# the builder states first and leave docker system df out if one is paused.
 	paused=$(awk -F'\t' '$4 == "paused" {print $1}' <<<"$builders" | paste -sd, -)

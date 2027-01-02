@@ -112,6 +112,10 @@ run_survey() {
 	printf '{"Driver":"docker-container","Dynamic":false,"Name":"%s","Nodes":[{"DriverOpts":{},"Endpoint":"kiri","Files":null,"Flags":null,"Name":"kiri-build0","Platforms":null}]}\n' kiri-build >"$inst/kiri-build"
 	printf '{"Driver":"docker-container","Dynamic":false,"Name":"idle","Nodes":[{"Endpoint":"unix:///var/run/idle.sock","Name":"idle0"}]}\n' >"$inst/idle"
 	printf '{"Driver":"docker","Dynamic":false,"Name":"desk","Nodes":[{"Endpoint":"desk","Name":"desk0"}]}\n' >"$inst/desk"
+	printf '{"Driver":"remote","Dynamic":false,"Name":"ci","Nodes":[{"Endpoint":"tcp://10.0.0.3:1234","Name":"ci0"}]}\n' >"$inst/ci"
+	# BUILDX_CONFIG holds a second store: a builder whose second node is paused.
+	mkdir -p "$BATS_TEST_TMPDIR/bx/instances"
+	printf '{"Driver":"docker-container","Dynamic":false,"Name":"multi","Nodes":[{"Endpoint":"kiri","Name":"m0"},{"Endpoint":"kiri","Name":"m1"}]}\n' >"$BATS_TEST_TMPDIR/bx/instances/multi"
 	touch "$BATS_TEST_TMPDIR/live.sock"
 	export LIVE_SOCK="$BATS_TEST_TMPDIR/live.sock"
 	cat >"$FAKE_BIN/docker" <<'DOCKER'
@@ -122,6 +126,8 @@ case "$*" in
 "buildx version") [ -z "$NO_BUILDX" ] || exit 1 ;;
 "context ls"*) printf 'default\tunix://%s\norbstack\tunix:///nonexistent/orbstack/docker.sock\nremote\ttcp://10.0.0.2:2375\n' "$LIVE_SOCK" ;;
 "--context kiri ps -a --filter name=^buildx_buildkit_kiri-build0$"*) echo "running Up 2 days${KIRI_PAUSED:+ (Paused)}" ;;
+"--context kiri ps -a --filter name=^buildx_buildkit_m0$"*) echo "running Up 1 hour" ;;
+"--context kiri ps -a --filter name=^buildx_buildkit_m1$"*) echo "running Up 1 hour (Paused)" ;;
 "-H unix:///var/run/idle.sock ps -a --filter name=^buildx_buildkit_idle0$"*) echo "exited Exited (1) 5 minutes ago" ;;
 "buildx du --builder kiri") printf 'ID\tRECLAIMABLE\tSIZE\nabc\ttrue\t9.8GB\nReclaimable:\t9.1GB\nTotal:\t9.8GB\n' ;;
 buildx*) exit 1 ;;
@@ -135,6 +141,7 @@ DOCKER
 	run awk -F'\t' '$1 == "docker" {print $3 "\t" $4}' <<<"$output"
 	[ "$output" = "$(printf '%s\t%s\n' \
 		"size 0B, reclaimable 0B" "Build Cache" \
+		"buildx remote builder, state not checked, not measured" "buildx:ci" \
 		"buildx docker-container builder, stopped, not measured" "buildx:idle" \
 		"buildx docker-container builder, size 9.8GB, reclaimable 9.1GB" "buildx:kiri" \
 		"same BuildKit node as buildx:kiri, not counted again" "buildx:kiri-build" \
@@ -151,6 +158,20 @@ DOCKER
 	[ "$output" = $'docker system df not run: it resumes paused buildx builder kiri,kiri-build on Kiri\nbuildx docker-container builder, paused, not measured' ]
 	run grep -cE '^(system df|buildx du)' "$DOCKER_LOG"
 	[ "$output" = 0 ]
+
+	# Review of #526: buildx reads BUILDX_CONFIG first, du covers every node, and
+	# reading the store needs no buildx, so each run finds the paused node.
+	for no_buildx in "" 1; do
+		: >"$DOCKER_LOG"
+		BUILDX_CONFIG="$BATS_TEST_TMPDIR/bx" NO_BUILDX=$no_buildx run_survey
+		[ "$status" -eq 0 ]
+		run awk -F'\t' '$1 == "docker" && $4 != "buildx" {print $3 "\t" $4}' <<<"$output"
+		local expected=$'docker system df not run: it resumes paused buildx builder multi on Kiri\tsystem df'
+		[ -n "$no_buildx" ] || expected+=$'\nbuildx docker-container builder, paused, not measured\tbuildx:multi\nbuildx builder, error: Docker socket /nonexistent/orbstack/docker.sock is missing, not measured\tbuildx:orbstack'
+		[ "$output" = "$expected" ]
+		run grep -cE '^(system df|buildx du)' "$DOCKER_LOG"
+		[ "$output" = 0 ]
+	done
 
 	NO_BUILDX=1 run_survey
 	[ "$status" -eq 0 ]
