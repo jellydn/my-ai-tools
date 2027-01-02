@@ -57,6 +57,27 @@ run_setup() {
 		OMB_LICENSE_KEY=kept)" ]
 }
 
+@test "launchd plists escape XML characters in the label and paths" {
+	cat >"$FAKE_BIN/plutil" <<'EOF'
+#!/bin/sh
+# Stands in for macOS plutil -lint -s: fail unless the plist parses.
+exec python3 -c 'import plistlib, sys; plistlib.load(open(sys.argv[-1], "rb"))' "$@"
+EOF
+	chmod +x "$FAKE_BIN/plutil"
+	local dir="$BATS_TEST_TMPDIR/bot & <x>" home="$BATS_TEST_TMPDIR/home & <y>"
+	mkdir -p "$home"
+
+	run env HOME="$home" PATH="$FAKE_BIN:/usr/bin:/bin" bash "$SKILL/scripts/setup.sh" --dir "$dir" \
+		--repo "$BOT" --commit "$COMMIT" --skip-install --launchd --no-load --label-prefix 'dev.a&b<c>'
+	[ "$status" -eq 0 ]
+	run python3 -c 'import plistlib, sys
+p = plistlib.load(open(sys.argv[1], "rb"))
+print(p["Label"], p["WorkingDirectory"], p["ProgramArguments"][2], p["EnvironmentVariables"]["HOME"], sep="\n")' \
+		"$dir/.just/launchd/dev.a&b<c>.server.plist"
+	[ "$status" -eq 0 ]
+	[ "$output" = "$(printf '%s\n' 'dev.a&b<c>.server' "$dir" "$dir/justfile" "$home")" ]
+}
+
 @test "setup accepts a short SHA of its checkout and refuses another commit" {
 	run_setup
 	[ "$status" -eq 0 ]
