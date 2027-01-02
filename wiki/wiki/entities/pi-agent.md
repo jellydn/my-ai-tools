@@ -48,5 +48,6 @@ context7, sequential-thinking, qmd, fff, react-grab-mcp, agentmemory, sem, ctx
 ## Related
 
 - [[ctx]] — Agent-history search MCP server configured for Pi
+- [[entities/pi-roam]] — Pi's self-hosted server; reads `~/.config/pi/`, not `~/.pi/`
 - [[mcp-registry]] — Central MCP registry
 - [[my-ai-tools-repo]] — Monorepo structure
