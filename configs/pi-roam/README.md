@@ -47,7 +47,7 @@ Plugin names must use one-word parts (`jellydn.hello`, not `my-ai-tools.hello`),
 
 ## Always-on server
 
-`pi-roam` starts the server in the background under its own supervisor, which restarts it after a crash. It does not start at login. For an always-on server, run the foreground command `pi-roam server` under your service manager. Upstream ships no service unit; the launchd example below is tested on macOS with Pi Roam 1.12.0, and the systemd example is not tested.
+`pi-roam` starts the server in the background under its own supervisor, which restarts it after a crash. It does not start at login. For an always-on server, run the foreground command `pi-roam server` under your service manager. Upstream ships no service unit. Both examples below are tested with Pi Roam 1.12.0: launchd on macOS, systemd on Ubuntu 24.04.
 
 macOS, `~/Library/LaunchAgents/dev.pi.roam.plist`:
 
@@ -81,7 +81,7 @@ Restart=on-failure
 WantedBy=default.target
 ```
 
-Enable it with `systemctl --user enable --now pi-roam` (add `loginctl enable-linger $USER` to keep it up after logout).
+Enable it with `systemctl --user enable --now pi-roam` (add `loginctl enable-linger $USER` to keep it up after logout). systemd restarts the server after a crash. Restart and stop it with `systemctl --user restart pi-roam` and `systemctl --user stop pi-roam`: `pi-roam restart` exits the unit cleanly, so `Restart=on-failure` leaves it down while Pi Roam starts its own copy outside systemd.
 
 ## Remote access
 
