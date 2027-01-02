@@ -10,7 +10,7 @@ The installer runs the upstream script (`curl -fsSL https://pi.dev/roam/install.
 
 ## Shared files, one source
 
-Roam reads agent files from `~/.config/pi/` on every platform; `XDG_CONFIG_HOME` moves only its server config (`pi/server/`). It never reads `~/.pi/`, where the Pi CLI keeps its files. The installer fills the family folder like this:
+Roam reads agent files from `~/.config/pi/` on every platform; on Linux, an absolute `XDG_CONFIG_HOME` moves only its server config and plugins (`pi/server/`, `pi/plugins/`). It never reads `~/.pi/`, where the Pi CLI keeps its files. The installer fills the family folder like this:
 
 | Destination in `~/.config/pi/` | Source in this repo                 | How                                                |
 | ------------------------------ | ----------------------------------- | -------------------------------------------------- |

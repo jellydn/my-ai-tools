@@ -3528,7 +3528,7 @@ curl -fsSL https://pi.dev/roam/install.sh | sh
 | --- | --- |
 | Binary | `pi-roam` (linked in `~/.local/bin`, bundles its own Node) |
 | Agent files | `~/.config/pi/` on every platform |
-| Per-server config | `~/.config/pi/server/<name>/` (Linux: under `$XDG_CONFIG_HOME/pi` when absolute) |
+| Server config and plugins | `~/.config/pi/server/<name>/`, `~/.config/pi/plugins/` (Linux: under `$XDG_CONFIG_HOME/pi` when absolute) |
 | Default address | `http://localhost:8799` |
 
 Roam never reads `~/.pi/`, where the Pi CLI keeps its files. The installer copies `configs/pi/AGENTS.md` and `configs/pi/mcp.json` into `~/.config/pi/`, links `~/.config/pi/skills` to `~/.agents/skills`, and adds `configs/pi-roam/prompts/` when it exists. Pi and Roam share one source, so edit `configs/pi/`. `generate.sh` exports only `~/.config/pi/prompts/` and warns when Roam's `AGENTS.md` or `mcp.json` differs from `configs/pi/`.
