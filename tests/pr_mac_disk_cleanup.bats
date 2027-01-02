@@ -103,7 +103,7 @@ run_survey() {
 		large "$FAKE_HOME/Library/Application Support/Kiri")" ]
 }
 
-@test "survey measures running non-default buildx builders and reports missing buildx" {
+@test "survey measures each running buildx node once, reports load errors, and reports missing buildx" {
 	# Builder lines start at column 1 and node lines are indented, as in buildx ls.
 	cat >"$FAKE_BIN/docker" <<'DOCKER'
 #!/bin/sh
@@ -111,14 +111,16 @@ echo "$*" >>"$DOCKER_LOG"
 case "$1 $2" in
 "system df") printf 'Build Cache\t0B\t0B\n' ;;
 "buildx version") [ -z "$NO_BUILDX" ] || exit 1 ;;
-"buildx ls") printf '%s\n' 'NAME/NODE DRIVER/ENDPOINT STATUS' 'kiri-build0* docker-container' \
-	' \_ kiri-build00 unix:///var/run/docker.sock running' 'idle docker-container' \
-	' \_ idle0 unix:///var/run/docker.sock inactive' 'default docker' ' \_ default default running' ;;
+"buildx ls") printf '%s\n' 'NAME/NODE DRIVER/ENDPOINT STATUS' 'kiri docker-container' \
+	' \_ kiri-build0 kiri running' 'kiri-build* docker-container' ' \_ kiri-build0 kiri running' \
+	'idle docker-container' ' \_ idle0 unix:///var/run/docker.sock inactive' 'broken error' \
+	'default docker' ' \_ default default running' ;;
 "buildx inspect")
 	case "$3" in
-	default) printf 'Name: default\nDriver: docker\n\nNodes:\nStatus: running\n' ;;
-	idle) printf 'Name: idle\nDriver: docker-container\n\nNodes:\nStatus: inactive\n' ;;
-	*) printf 'Name: %s\nDriver: docker-container\n\nNodes:\nStatus: running\n' "$3" ;;
+	default) printf 'Name: default\nDriver: docker\n\nNodes:\nName: default\nEndpoint: default\nStatus: running\n' ;;
+	idle) printf 'Name: idle\nDriver: docker-container\n\nNodes:\nName: idle0\nEndpoint: unix:///var/run/docker.sock\nStatus: inactive\n' ;;
+	broken) printf 'Name: broken\nDriver: \nError: failed to connect to the docker API\n' ;;
+	*) printf 'Name: %s\nDriver: docker-container\n\nNodes:\nName: kiri-build0\nEndpoint: kiri\nStatus: running\n' "$3" ;;
 	esac ;;
 "buildx du") printf 'ID\tRECLAIMABLE\tSIZE\nabc\ttrue\t9.8GB\nReclaimable:\t9.1GB\nTotal:\t9.8GB\n' ;;
 esac
@@ -131,9 +133,11 @@ DOCKER
 	run awk -F'\t' '$1 == "docker" {print $3 "\t" $4}' <<<"$output"
 	[ "$output" = "$(printf '%s\t%s\n' \
 		"size 0B, reclaimable 0B" "Build Cache" \
-		"buildx docker-container builder, not running, not measured" "buildx:idle" \
-		"buildx docker-container builder, size 9.8GB, reclaimable 9.1GB" "buildx:kiri-build0")" ]
-	# buildx du would start a stopped builder, so only the running one is measured.
+		"buildx builder, error: failed to connect to the docker API, not measured" "buildx:broken" \
+		"buildx docker-container builder, node idle0, not running, not measured" "buildx:idle" \
+		"buildx docker-container builder, node kiri-build0, also builder kiri-build, size 9.8GB, reclaimable 9.1GB" "buildx:kiri")" ]
+	# Builders on one node share its cache, so it is measured once. buildx du
+	# would start a stopped builder, so only the running one is measured.
 	run grep -c '^buildx du' "$DOCKER_LOG"
 	[ "$output" = 1 ]
 
