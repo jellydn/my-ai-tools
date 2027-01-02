@@ -277,15 +277,21 @@ xml_escape() {
 }
 
 render_plist() { # render_plist <name> <recipe> <out>
-	local text
+	local text label just_bin install home search_path
+	# Escape into variables first: SkillSpector cannot parse $(...) nested inside ${var//...}.
+	label="$(xml_escape "$label_prefix.$1")"
+	just_bin="$(xml_escape "$(command -v just)")"
+	install="$(xml_escape "$install_dir")"
+	home="$(xml_escape "$HOME")"
+	search_path="$(xml_escape "$launchd_path")"
 	text="$(cat "$SKILL_DIR/launchd/openmausbot.plist.template")"
-	text="${text//@LABEL@/$(xml_escape "$label_prefix.$1")}"
+	text="${text//@LABEL@/$label}"
 	text="${text//@NAME@/$1}"
 	text="${text//@RECIPE@/$2}"
-	text="${text//@JUST@/$(xml_escape "$(command -v just)")}"
-	text="${text//@INSTALL_DIR@/$(xml_escape "$install_dir")}"
-	text="${text//@HOME@/$(xml_escape "$HOME")}"
-	text="${text//@PATH@/$(xml_escape "$launchd_path")}"
+	text="${text//@JUST@/$just_bin}"
+	text="${text//@INSTALL_DIR@/$install}"
+	text="${text//@HOME@/$home}"
+	text="${text//@PATH@/$search_path}"
 	printf '%s\n' "$text" >"$3"
 }
 
