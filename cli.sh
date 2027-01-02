@@ -1839,6 +1839,32 @@ copy_pi_configs() {
 
 	log_success "Pi configs copied"
 }
+# Pi Roam shares Pi's agent files: AGENTS.md and mcp.json come from configs/pi/
+# so the two never drift. Only Roam-only content (prompts/) lives in
+# configs/pi-roam/. Skills reach Roam through the skills symlink that
+# create_tool_skills_symlinks makes in the family folder.
+copy_pi_roam_configs() {
+	local roam_dir roam_status
+	roam_dir="$(get_pi_roam_config_dir)"
+	roam_status=$(detect_tool --detailed "pi-roam" "$HOME/.local/bin/pi-roam" "$roam_dir/server") || roam_status="missing"
+	if [ "$roam_status" = "missing" ]; then
+		log_info "Pi Roam not detected - skipping Pi Roam config installation"
+		return 0
+	fi
+
+	log_info "Detected Pi Roam (via $roam_status)"
+	execute_quoted mkdir -p "$roam_dir"
+	copy_config_file "$SCRIPT_DIR/configs/pi/AGENTS.md" "$roam_dir/" || true
+	copy_config_file "$SCRIPT_DIR/configs/pi/mcp.json" "$roam_dir/" || true
+
+	# Additive: prompts the user adds locally survive the install.
+	if [ -d "$SCRIPT_DIR/configs/pi-roam/prompts" ]; then
+		execute_quoted mkdir -p "$roam_dir/prompts"
+		safe_copy_dir "$SCRIPT_DIR/configs/pi-roam/prompts" "$roam_dir/prompts"
+	fi
+
+	log_success "Pi Roam configs copied"
+}
 copy_omp_configs() {
 	local omp_status
 	omp_status=$(detect_tool --detailed "omp" "$HOME/.omp") || omp_status="missing"
