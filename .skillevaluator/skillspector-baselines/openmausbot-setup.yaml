@@ -1,0 +1,108 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:fb0fd3a5e062ce56a7dc1bbb70258492bf43f780a6083e3118142eb704df6f9f
+  rule_id: PE3
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:26cdd67e9992a9f05c1b5752e6dbf8fc3fb1db8acaeb1e4af53b3a1e26a4282a
+  rule_id: PE3
+  file: files/env.local.example
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:aac5286cc9a14ac6e71b54be6d57b286c53ca0bb26d5af307a1a3650c5a5b6e2
+  rule_id: PE3
+  file: files/justfile
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:6eccf66f3235c27a1b23969060e230689b7de61e62e610020099178d59a91466
+  rule_id: PE3
+  file: files/justfile
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:346c958c774dbe787dae7b51096466f0bccf39aec79235802f4295192644972f
+  rule_id: PE3
+  file: files/justfile
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:14f968c6373d80600bc5064c64a7316b5a1e6f3fb01be41eb467979b0cd73c1d
+  rule_id: PE3
+  file: files/justfile
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:0f21df0638b008066e0e40c07158a5a1ed5811eeb441082073154d0036d7f6de
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:33faaaff7b4b2554fc78ed2e5d356c9ef76a487c0fcc9dc945fa9b5dc93461ef
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:e2175510fab9012531abc20d03989e95c887f8eabeba4a034135c42182c4aa0c
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:2480c1442b616e626b97d1d22436dbda3595d219c9f27caba5c580e0c70cf86d
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:24b69f2bd4b86e3147f556cea5a420ff43f3a71bcfbe115f28f6adb281dbb69b
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:77fb73dbbdcdf604aa882fe1ecec5ab8c3d1c14b225b7f49879b7e437e900508
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:dd57a3143f145e07f482412ec29ea6ec479b3b5d402776ce8cefd0d0641eaed3
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:0c138c8daf70f0313336ada751e7939e1d65d88f507c1a86d89c426117d27f37
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:5fa552d499915e3288410239ee7206a2320238d5d368cbeedd53bd6e855bba85
+  rule_id: PE3
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:05375c2b76d4f2d0cf9a6e9a3234210eb98c0bb020ddae681029b49fc974ef4b
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'
+- hash: sha256:6b63dfc755c697e32023c4bf081050671032d3f0c9c328011e1e3235b9090c3e
+  rule_id: TM1
+  file: scripts/setup.sh
+  reason: 'Reviewed 2027-01-02: PE3 matches the skill''s own .env.local, written from
+    a placeholder template and kept local; TM1 matches removal of the skill''s own
+    launchd plists.'

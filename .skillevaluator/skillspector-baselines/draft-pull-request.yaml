@@ -1,0 +1,26 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:780d1b69070d897d15bbedef800ecf1ea87e22386939d4fb1d17422f6df9ead3
+  rule_id: PE3
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: PE3 matches ''access token'' in an example PR description
+    about session expiry; no credential access.'
+- hash: sha256:daf0435c469e49f1717395f3dd05e05744262e6eb7e6492109b1b18bdb038678
+  rule_id: PE3
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: PE3 matches ''access token'' in an example PR description
+    about session expiry; no credential access.'
+- hash: sha256:6fab3acd0b0c9e32e40cb845aff476d10bf5d8777987d167455f7f0502de63cc
+  rule_id: PE3
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: PE3 matches ''access token'' in an example PR description
+    about session expiry; no credential access.'
+- hash: sha256:eb24eb570543ccc8354a6ff308e64af42b927e14bb73bfff2abdc6dd8d348bf6
+  rule_id: PE3
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: PE3 matches ''access token'' in an example PR description
+    about session expiry; no credential access.'
