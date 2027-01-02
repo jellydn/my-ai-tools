@@ -1,14 +1,15 @@
 ---
 name: retro
-description: "Review a coding session and propose environment changes that prevent repeated agent mistakes."
+description: "Review a coding session and propose environment changes that prevent repeated agent mistakes. Use when reviewing the current or a past session."
 version: 1.0.0
 author: my-ai-tools
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when reviewing the current or past coding session to improve the repository and agent workflow.
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [retrospective, agent-workflow]
   audience: all
   workflow: retrospective
   related_skills: [code-review, diagnosing-bugs, accountable-engineering]

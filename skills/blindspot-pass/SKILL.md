@@ -1,10 +1,12 @@
 ---
 name: "blindspot-pass"
-description: "Inspect history and architecture for hidden constraints before risky cross-cutting changes."
+description: "Inspect history and architecture for hidden constraints. Use before risky cross-cutting, complex, or unfamiliar changes."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use before starting complex or unfamiliar work to identify hidden issues"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [discovery, risk, architecture]
 ---
 
 # Blind Spot Pass

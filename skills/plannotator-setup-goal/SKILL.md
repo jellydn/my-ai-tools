@@ -1,12 +1,13 @@
 ---
 name: plannotator-setup-goal
-description: "Turn ideas into executable goal packages with guided interviews and codebase analysis"
+description: "Turn ideas into executable goal packages with guided interviews and codebase analysis. Use when turning an idea into a goal package with facts and a plan."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when turning an idea or objective into a structured goal package with facts and plan
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [planning, goals, interviews]
   audience: all
   workflow: planning
   source: backnotprop/plannotator@1d9fe3f10fb34af0ef3ce9eed8db1c103a0b05cc

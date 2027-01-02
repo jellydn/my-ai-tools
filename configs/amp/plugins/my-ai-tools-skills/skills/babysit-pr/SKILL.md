@@ -4,6 +4,8 @@ description: Use when monitoring an open GitHub PR for CI failures, review feedb
 version: 1.0.0
 author: my-ai-tools contributors
 metadata:
+  author: my-ai-tools contributors
+  tags: [github, pull-requests, ci]
   source: openai/codex@5e96aabd68dc6194f5ad928cb7f5d0bc71b72df9
   source_path: .codex/skills/babysit-pr
 ---

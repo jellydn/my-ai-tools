@@ -34,77 +34,77 @@ Each name and description comes from the skill's `SKILL.md` frontmatter. **Manua
 
 | Skill | Description |
 | --- | --- |
-| [`accountable-engineering`](accountable-engineering/SKILL.md) | Use explicit human checkpoints for architecture, security, rollout, or operational decisions. |
-| [`blindspot-pass`](blindspot-pass/SKILL.md) | Inspect history and architecture for hidden constraints before risky cross-cutting changes. |
-| [`spec-interview`](spec-interview/SKILL.md) | Clarify requirements through targeted questions — uncovers unknown unknowns in specs. |
-| [`context-discovery`](context-discovery/SKILL.md) | Use MCP tools to trace behavior that spans multiple modules or history sources. |
-| [`git-context`](git-context/SKILL.md) | Search git history for context — commit messages, blame, related changes, impact analysis. |
-| [`doc-search`](doc-search/SKILL.md) | Search project documentation — ADRs, wiki entries, conventions via ripgrep, qmd, fff, and ctx. |
-| [`codemap`](codemap/SKILL.md) | Create a seven-document architecture map when the user asks to map a codebase. |
-| [`capability-experiments`](capability-experiments/SKILL.md) | Build an interactive report or experiment when the user asks to explore model capabilities. |
-| [`prd`](prd/SKILL.md) | Generate Product Requirements Documents from feature ideas — plans specs and requirements. |
-| [`ralph`](ralph/SKILL.md) (manual) | Convert PRDs to prd.json format for the Ralph autonomous agent system. |
-| [`plannotator-setup-goal`](plannotator-setup-goal/SKILL.md) (manual) | Turn ideas into executable goal packages with guided interviews and codebase analysis. |
+| [`accountable-engineering`](accountable-engineering/SKILL.md) | Use explicit human checkpoints for architecture, security, rollout, or operational decisions in non-trivial AI-assisted work. |
+| [`blindspot-pass`](blindspot-pass/SKILL.md) | Inspect history and architecture for hidden constraints. Use before risky cross-cutting, complex, or unfamiliar changes. |
+| [`spec-interview`](spec-interview/SKILL.md) | Clarify requirements through targeted questions that uncover unknown unknowns in specs. Use when feature requirements are vague or incomplete. |
+| [`context-discovery`](context-discovery/SKILL.md) | Use MCP tools to trace behavior that spans multiple modules or history sources. Use before starting work to understand codebase context. |
+| [`git-context`](git-context/SKILL.md) | Search git history for context: commit messages, blame, related changes, impact. Use to learn why code was written a certain way or find related changes. |
+| [`doc-search`](doc-search/SKILL.md) | Search project documentation (ADRs, wiki entries, conventions) with ripgrep, qmd, fff, and ctx. Use to find existing docs before writing new ones. |
+| [`codemap`](codemap/SKILL.md) | Create a seven-document architecture map when the user asks to map a codebase. Use for documenting architecture or onboarding to a project. |
+| [`capability-experiments`](capability-experiments/SKILL.md) | Build an interactive report or experiment when the user asks to explore model capabilities. Use for rich outputs and interactive forms. |
+| [`prd`](prd/SKILL.md) | Generate Product Requirements Documents from feature ideas. Use when planning a feature, starting a new project, or writing a PRD. |
+| [`ralph`](ralph/SKILL.md) (manual) | Convert PRDs to prd.json format for the Ralph autonomous agent system. Use when a PRD must become Ralph's prd.json. |
+| [`plannotator-setup-goal`](plannotator-setup-goal/SKILL.md) (manual) | Turn ideas into executable goal packages with guided interviews and codebase analysis. Use when turning an idea into a goal package with facts and a plan. |
 
 ### Implementation and debugging
 
 | Skill | Description |
 | --- | --- |
-| [`implementation-logger`](implementation-logger/SKILL.md) | Log implementation decisions — tracks deviations from plan and captures rationale. |
-| [`implement-spec`](implement-spec/SKILL.md) (manual) | Implement a complete spec from its ticket graph, using isolated workers and one integration branch. |
+| [`implementation-logger`](implementation-logger/SKILL.md) | Log implementation decisions, deviations from plan, and their rationale. Use while implementing complex or uncertain changes. |
+| [`implement-spec`](implement-spec/SKILL.md) (manual) | Implement a complete spec from its ticket graph, using isolated workers and one integration branch. Use when a spec and dependency-aware tickets are ready. |
 | [`orchestrating-fusion`](orchestrating-fusion/SKILL.md) | Coordinate a read-only lead and implementation executor when role separation is requested. |
-| [`tdd`](tdd/SKILL.md) | Guide through the Red-Green-Refactor cycle for test-driven development. |
-| [`diagnosing-bugs`](diagnosing-bugs/SKILL.md) | Build a tight, red-capable feedback loop before diagnosing failures, then minimize, test ranked hypotheses, and lock the fix with a regression test. |
-| [`tmux`](tmux/SKILL.md) | Control tmux sessions remotely — send commands, capture output, manage panes. |
-| [`portless-local`](portless-local/SKILL.md) (manual) | Replace port numbers with stable named .localhost URLs for local development. |
+| [`tdd`](tdd/SKILL.md) | Guide through the Red-Green-Refactor cycle for test-driven development. Use when doing test-driven development. |
+| [`diagnosing-bugs`](diagnosing-bugs/SKILL.md) | Build a red-capable feedback loop, test ranked hypotheses, and lock the fix with a regression test. Use when a bug fails, flakes, or is hard to reproduce. |
+| [`tmux`](tmux/SKILL.md) | Control tmux sessions remotely: send commands, capture output, manage panes. Use to drive interactive terminal programs such as REPLs, debuggers, or databases. |
+| [`portless-local`](portless-local/SKILL.md) (manual) | Replace port numbers with stable named .localhost URLs for local development. Use when you want named local URLs instead of port numbers. |
 
 ### Review and quality
 
 | Skill | Description |
 | --- | --- |
-| [`code-review`](code-review/SKILL.md) | Review a branch, PR, or worktree diff for repository conventions and stated intent. |
-| [`code-quality-review`](code-quality-review/SKILL.md) (manual) | Audit a diff for structural maintainability and unnecessary complexity. |
-| [`fresh-context-review`](fresh-context-review/SKILL.md) | Review an artifact against acceptance criteria with a fresh-context agent that never sees the chat history. |
+| [`code-review`](code-review/SKILL.md) | Review a branch, PR, or worktree diff for repository conventions and stated intent. Use when reviewing changes against a fixed point. |
+| [`code-quality-review`](code-quality-review/SKILL.md) (manual) | Audit a diff for structural maintainability and unnecessary complexity. Use for a deep review of abstraction quality and avoidable complexity. |
+| [`fresh-context-review`](fresh-context-review/SKILL.md) | Review an artifact against acceptance criteria with a fresh-context agent. Use after checks pass for an independent verdict on a spec, diff, or test output. |
 | [`security-audit`](security-audit/SKILL.md) | Use when reviewing code for security vulnerabilities, hardening an application, or deriving security requirements from OWASP/ASVS guidance. |
-| [`slop`](slop/SKILL.md) | Remove AI-generated code slop from git diffs to maintain code quality. |
-| [`quiz-me`](quiz-me/SKILL.md) | Verify understanding after implementation with targeted quizzes. |
+| [`slop`](slop/SKILL.md) | Remove AI-generated code slop from git diffs to maintain code quality. Use when cleaning up AI-generated code in a diff. |
+| [`quiz-me`](quiz-me/SKILL.md) | Verify understanding after implementation with targeted quizzes. Use after completing complex work. |
 
 ### Git and pull requests
 
 | Skill | Description |
 | --- | --- |
-| [`commit-atomic`](commit-atomic/SKILL.md) | Group staged changes into atomic commits with commitizen convention. |
-| [`draft-pull-request`](draft-pull-request/SKILL.md) (manual) | Draft pull requests with structured descriptions using gh CLI. |
-| [`pr`](pr/SKILL.md) | Write a fast-to-review pull request body with a visual summary, before/after evidence, and merge-risk analysis. |
+| [`commit-atomic`](commit-atomic/SKILL.md) | Group staged changes into atomic commits with commitizen convention. Use when committing staged changes as focused commits, one per logical change. |
+| [`draft-pull-request`](draft-pull-request/SKILL.md) (manual) | Draft pull requests with structured descriptions using gh CLI. Use when creating or updating a draft pull request. |
+| [`pr`](pr/SKILL.md) | Write a fast-to-review pull request body with a visual summary, before/after evidence, and merge risk. Use when preparing or updating a PR for review. |
 | [`visual-pr`](visual-pr/SKILL.md) (manual) | Posts a concise visual outline as a GitHub pull request comment. Use only when the user explicitly asks for visual-pr. |
-| [`pr-review`](pr-review/SKILL.md) | Fix PR review comments by implementing requested changes. |
+| [`pr-review`](pr-review/SKILL.md) | Fix PR review comments by implementing requested changes. Use when addressing review feedback; accepts a PR URL or number, or detects it from the branch. |
 | [`babysit-pr`](babysit-pr/SKILL.md) | Use when monitoring an open GitHub PR for CI failures, review feedback, mergeability, and safe retries or fixes. |
 
 ### Documentation and knowledge
 
 | Skill | Description |
 | --- | --- |
-| [`adr`](adr/SKILL.md) | Record architecture decisions with ADRs — captures why, alternatives considered, and consequences. |
-| [`docs-update`](docs-update/SKILL.md) (manual) | Update docs when code changes — reviews commits and syncs user-facing documentation. |
-| [`qmd-knowledge`](qmd-knowledge/SKILL.md) | Manage project knowledge with qmd — captures learnings, decisions, and conventions. |
-| [`llm-wiki`](llm-wiki/SKILL.md) | Build a persistent compounding wiki from raw sources using the LLM Wiki pattern. |
-| [`codebase-wiki`](codebase-wiki/SKILL.md) | Maintain an evidence-backed wiki of a codebase's features, requirements, implementation, and test verification, kept current from Git changes. |
+| [`adr`](adr/SKILL.md) | Record architecture decisions with ADRs: why, alternatives, and consequences. Use when making, documenting, or tracking an architectural choice. |
+| [`docs-update`](docs-update/SKILL.md) (manual) | Update docs when code changes: review commits and sync user-facing documentation. Use when code changes need documentation updates or review. |
+| [`qmd-knowledge`](qmd-knowledge/SKILL.md) | Manage project knowledge with qmd: learnings, decisions, and conventions. Use when recording or retrieving project knowledge and issue notes. |
+| [`llm-wiki`](llm-wiki/SKILL.md) | Build a persistent compounding wiki from raw sources using the LLM Wiki pattern. Use for a personal knowledge base or long-running topic research. |
+| [`codebase-wiki`](codebase-wiki/SKILL.md) | Maintain an evidence-backed wiki of a codebase's features, requirements, code, and tests. Use to document features or find docs a change makes stale. |
 
 ### Sessions and retrospectives
 
 | Skill | Description |
 | --- | --- |
-| [`handoffs`](handoffs/SKILL.md) | Create handoff plans for continuing work across sessions. |
-| [`pickup`](pickup/SKILL.md) (manual) | Resume work from previous handoff sessions stored in .planning/handoffs/. |
-| [`retro`](retro/SKILL.md) (manual) | Review a coding session and propose environment changes that prevent repeated agent mistakes. |
-| [`cost-review`](cost-review/SKILL.md) | Analyze AI coding spend across harnesses (Amp, Claude Code, Codex) and attribute cost changes with a five-term decomposition. |
+| [`handoffs`](handoffs/SKILL.md) | Create handoff plans for continuing work across sessions. Use when ending a session to continue the work later with full context. |
+| [`pickup`](pickup/SKILL.md) (manual) | Resume work from previous handoff sessions stored in .planning/handoffs/. Use when resuming work from a previous handoff session. |
+| [`retro`](retro/SKILL.md) (manual) | Review a coding session and propose environment changes that prevent repeated agent mistakes. Use when reviewing the current or a past session. |
+| [`cost-review`](cost-review/SKILL.md) | Analyze AI coding spend across Amp, Claude Code, and Codex with a five-term cost decomposition. Use when asked why spend rose or how to cut token cost. |
 
 ### Machine maintenance
 
 | Skill | Description |
 | --- | --- |
-| [`mac-disk-cleanup`](mac-disk-cleanup/SKILL.md) | Free Mac disk space in two phases: clear rebuildable caches without asking, then propose larger deletions for approval. Report the space freed. |
-| [`openmausbot-setup`](openmausbot-setup/SKILL.md) | Install OpenMausBot from source on a Mac at a pinned commit, with optional launchd agents for the harness, web app, and Cloudflare tunnel. |
+| [`mac-disk-cleanup`](mac-disk-cleanup/SKILL.md) | Free Mac disk space: clear rebuildable caches, then propose larger deletions for approval. Use when a Mac is low on disk space or needs a cache cleanup. |
+| [`openmausbot-setup`](openmausbot-setup/SKILL.md) | Install OpenMausBot from source on a Mac at a pinned commit, with optional launchd login agents. Use to set it up on another Mac as it runs on acx-mac. |
 
 ## Using These Skills with AI Agents
 

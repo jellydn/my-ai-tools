@@ -1,12 +1,13 @@
 ---
 name: pickup
-description: "Resume work from previous handoff sessions stored in .planning/handoffs/"
+description: "Resume work from previous handoff sessions stored in .planning/handoffs/. Use when resuming work from a previous handoff session."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when resuming work from a previous handoff session
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [session-management, planning]
   audience: all
   workflow: workflow
 ---

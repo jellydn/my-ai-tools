@@ -1,11 +1,12 @@
 ---
 name: slop
-description: "Remove AI-generated code slop from git diffs to maintain code quality"
+description: "Remove AI-generated code slop from git diffs to maintain code quality. Use when cleaning up AI-generated code in a diff."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when cleaning up AI-generated code slop in git diffs
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [code-quality, cleanup]
   audience: all
   workflow: code-quality
 ---

@@ -1,11 +1,12 @@
 ---
 name: diagnosing-bugs
-description: "Build a tight, red-capable feedback loop before diagnosing failures, then minimize, test ranked hypotheses, and lock the fix with a regression test."
+description: "Build a red-capable feedback loop, test ranked hypotheses, and lock the fix with a regression test. Use when a bug fails, flakes, or is hard to reproduce."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when a bug is failing, flaky, incorrect, slow, or difficult to reproduce
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [debugging, testing]
   audience: all
   workflow: debugging
   source: mattpocock/skills@6fd947921b935b7e1e69293a200400f0fdd5c15f

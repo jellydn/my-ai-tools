@@ -1,10 +1,12 @@
 ---
 name: "accountable-engineering"
-description: "Use explicit human checkpoints for architecture, security, rollout, or operational decisions."
+description: "Use explicit human checkpoints for architecture, security, rollout, or operational decisions in non-trivial AI-assisted work."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use for non-trivial AI-assisted implementation, architecture, security, or operational work"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [engineering-process, human-review, safety]
 ---
 
 # Accountable Engineering

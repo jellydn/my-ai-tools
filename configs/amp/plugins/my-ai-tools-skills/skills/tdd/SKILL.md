@@ -1,11 +1,12 @@
 ---
 name: tdd
-description: "Guide through the Red-Green-Refactor cycle for test-driven development"
+description: "Guide through the Red-Green-Refactor cycle for test-driven development. Use when doing test-driven development."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when doing test-driven development with Red-Green-Refactor cycle
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [testing, tdd]
   audience: all
   workflow: testing
 ---

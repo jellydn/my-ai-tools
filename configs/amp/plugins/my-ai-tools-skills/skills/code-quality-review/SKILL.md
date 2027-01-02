@@ -1,12 +1,13 @@
 ---
 name: code-quality-review
-description: "Audit a diff for structural maintainability and unnecessary complexity."
+description: "Audit a diff for structural maintainability and unnecessary complexity. Use for a deep review of abstraction quality and avoidable complexity."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use for a deep review of maintainability, abstraction quality, and avoidable complexity
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [code-review, maintainability, complexity]
 ---
 
 # Code Quality Review

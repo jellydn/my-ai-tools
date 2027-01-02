@@ -1,12 +1,13 @@
 ---
 name: docs-update
-description: "Update docs when code changes — reviews commits and syncs user-facing documentation"
+description: "Update docs when code changes: review commits and sync user-facing documentation. Use when code changes need documentation updates or review."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when updating documentation, reviewing docs, or handling documentation changes after code changes
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [documentation, maintenance]
   audience: all
   workflow: documentation
 ---

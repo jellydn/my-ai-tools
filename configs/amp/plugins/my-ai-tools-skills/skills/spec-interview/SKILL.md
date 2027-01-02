@@ -1,10 +1,12 @@
 ---
 name: "spec-interview"
-description: "Clarify requirements through targeted questions — uncovers unknown unknowns in specs"
+description: "Clarify requirements through targeted questions that uncover unknown unknowns in specs. Use when feature requirements are vague or incomplete."
 license: "MIT"
 compatibility: "cline, claude, opencode, amp, codex, gemini, cursor, pi"
-hint: "Use when feature requirements are vague or incomplete"
 user-invocable: true
+metadata:
+  author: my-ai-tools
+  tags: [requirements, discovery]
 ---
 
 # Spec Interview

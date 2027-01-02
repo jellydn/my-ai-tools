@@ -1,11 +1,12 @@
 ---
 name: prd
-description: "Generate Product Requirements Documents from feature ideas — plans specs and requirements"
+description: "Generate Product Requirements Documents from feature ideas. Use when planning a feature, starting a new project, or writing a PRD."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when planning a feature, starting a new project, or creating PRD documents
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [product, requirements, planning]
   audience: all
   workflow: product
 ---

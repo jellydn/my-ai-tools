@@ -1,11 +1,12 @@
 ---
 name: tmux
-description: "Control tmux sessions remotely — send commands, capture output, manage panes"
+description: "Control tmux sessions remotely: send commands, capture output, manage panes. Use to drive interactive terminal programs such as REPLs, debuggers, or databases."
 license: MIT
 compatibility: cline, opencode, claude, amp, codex, gemini, cursor, pi
-hint: Use when you need to control tmux sessions programmatically for interactive terminal applications like REPLs, debuggers, or databases
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [terminal, tmux, automation]
   audience: all
   workflow: terminal-automation
 ---

@@ -1,14 +1,15 @@
 ---
 name: implement-spec
-description: "Implement a complete spec from its ticket graph, using isolated workers and one integration branch."
+description: "Implement a complete spec from its ticket graph, using isolated workers and one integration branch. Use when a spec and dependency-aware tickets are ready."
 version: 1.0.0
 author: my-ai-tools
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when a spec and dependency-aware tickets are ready for implementation.
 user-invocable: true
 disable-model-invocation: true
 metadata:
+  author: my-ai-tools
+  tags: [implementation, specs, orchestration]
   audience: all
   workflow: implementation
   related_skills: [tdd, code-review, diagnosing-bugs, commit-atomic]

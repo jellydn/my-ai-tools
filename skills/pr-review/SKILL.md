@@ -1,11 +1,12 @@
 ---
 name: pr-review
-description: "Fix PR review comments by implementing requested changes"
+description: "Fix PR review comments by implementing requested changes. Use when addressing review feedback; accepts a PR URL or number, or detects it from the branch."
 license: MIT
 compatibility: cline, claude, opencode, amp, codex, gemini, cursor, pi
-hint: Use when fixing PR review comments or addressing review feedback. Accepts PR URL, PR number, or auto-detects from current branch
 user-invocable: true
 metadata:
+  author: my-ai-tools
+  tags: [github, pull-requests, code-review]
   audience: all
   workflow: code-quality
 ---
