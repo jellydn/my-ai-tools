@@ -4,31 +4,31 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:051d5372fa078d9923fa56c4b5c4c531b6cb8debbba7888c20af91aee2d7b909
+- hash: sha256:c736a0b91fe32619f796dd9aba55650c3a809a5ad32623d573f5e355de98188c
   rule_id: TM1
   file: SKILL.md
   reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
     and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
     of the rebuildable Xcode DerivedData cache; it never deletes ~.'
-- hash: sha256:f27d25ae9d0470bcb381a66d7f2c4f8412c9c95d0c23bb6e19fc195f56fea72d
+- hash: sha256:caf3304f743d65193c582af08596a309743c21aa24c43ca62b925e6998ca3446
   rule_id: TM1
   file: SKILL.md
   reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
     and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
     of the rebuildable Xcode DerivedData cache; it never deletes ~.'
-- hash: sha256:9d1e64ac0b5b9215c407276ce93b79c2da179231b657a3eed27c6c99528c9f63
+- hash: sha256:45f33c923b191e21280135220b7336896b54da3735ae0e3288de28a75387a66c
   rule_id: TM1
   file: SKILL.md
   reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
     and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
     of the rebuildable Xcode DerivedData cache; it never deletes ~.'
-- hash: sha256:4d1b3992e2bb97320916187552bf9b62016a92160f621729dfc1c27c2fd21ae4
+- hash: sha256:367b76276f652464edcc762c30c21b00ad2a0e6665e88a1b60fb38b518e0e631
   rule_id: TM1
   file: SKILL.md
   reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
     and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
     of the rebuildable Xcode DerivedData cache; it never deletes ~.'
-- hash: sha256:16f34aabeecb2afb2d5a26bde45bff46158a2b131e8e2d215e3a69bdf5c75955
+- hash: sha256:23d94e7e2dd7c7526cc7ae8d79a51670d8a2508f6244c841d71044dd53e2cfd6
   rule_id: TM1
   file: SKILL.md
   reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
