@@ -181,15 +181,39 @@ if command -v docker >/dev/null 2>&1; then
 				info=$(docker buildx inspect "$name" 2>/dev/null) || continue
 				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
 				[ "$driver" = docker ] && continue
+				nodes=$(awk '/^Nodes:/ {n = 1} n && $1 == "Name:" {node = $2} n && $1 == "Endpoint:" {print $2 "/" node}' <<<"$info" | sort | paste -sd, -)
+				# Distinct prefixes keep a builder without nodes apart from any node set.
+				if [ -n "$nodes" ]; then key="nodes=$nodes"; else key="builder=$name"; fi
+				printf '%s\t%s\n' "$key" "$name"
+			done |
+			# Several builders can share one BuildKit node, and so one cache.
+			# Give each complete node set one row, named after its first builder.
+			awk -F'\t' '
+				!($1 in first) {first[$1] = $2; order[++n] = $1; next}
+				{also[$1] = also[$1] (also[$1] == "" ? "" : ",") $2}
+				END {for (i = 1; i <= n; i++) print first[order[i]] "\t" also[order[i]]}
+			' |
+			while IFS=$'\t' read -r name also; do
+				info=$(docker buildx inspect "$name" 2>/dev/null) || continue
+				driver=$(awk '$1 == "Driver:" {print $2; exit}' <<<"$info")
+				nodes=$(awk '/^Nodes:/ {n = 1} n && $1 == "Name:" {print $2}' <<<"$info" | paste -sd, -)
+				shared=${nodes:+node $nodes, }${also:+also builder $also, }
+				# A builder that buildx cannot load, such as default when its Docker
+				# socket is missing, has no driver and an Error line instead.
+				error=$(sed -n 's/^Error: *//p' <<<"$info" | head -n 1)
+				if [ -n "$error" ]; then
+					row docker - "buildx builder, ${shared}error: $error, not measured" "buildx:$name"
+					continue
+				fi
 				# buildx du starts a stopped builder, so measure only running ones.
 				if ! grep -q '^Status: *running' <<<"$info"; then
-					row docker - "buildx $driver builder, not running, not measured" "buildx:$name"
+					row docker - "buildx $driver builder, ${shared}not running, not measured" "buildx:$name"
 					continue
 				fi
 				du_out=$(docker buildx du --builder "$name" 2>/dev/null) || true
 				total=$(awk '$1 == "Total:" {print $2}' <<<"$du_out")
 				reclaimable=$(awk '$1 == "Reclaimable:" {print $2}' <<<"$du_out")
-				row docker - "buildx $driver builder, size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
+				row docker - "buildx $driver builder, ${shared}size ${total:-?}, reclaimable ${reclaimable:-?}" "buildx:$name"
 			done || true
 	fi
 fi

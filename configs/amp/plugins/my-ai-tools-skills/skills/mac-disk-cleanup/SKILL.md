@@ -49,7 +49,7 @@ It deletes nothing. Each row is `section<TAB>size_kb<TAB>detail<TAB>path`. The s
 | `cache` | Rebuildable caches, which are the Phase 1 candidates. |
 | `large` | Known large folders that are Phase 2 candidates: Hugging Face and Ollama models, Android AVDs, Amp orb snapshots (`~/.local/state/amp-orbs`, 84 GiB on one Mac), the Kiri VM disk (`~/Library/Application Support/Kiri`, 57 GiB), OrbStack, Colima, and Playwright browsers. |
 | `tmp` | `acx-*` folders more than 3 days old, in two rows that always print: stale, and in use (the folder name appears in a running command, such as a `postgres -D` data folder). Also compile caches in `$TMPDIR`. |
-| `docker` | `docker system df`. The detail column holds Docker's own sizes. Also one `buildx:<name>` row for each buildx builder that does not use the `docker` driver, such as a `docker-container` builder; `docker system df` does not count their build cache. A `buildx` row says that buildx is missing. |
+| `docker` | `docker system df`. The detail column holds Docker's own sizes. Also one `buildx:<name>` row for each distinct set of BuildKit nodes among buildx builders that do not use the `docker` driver, such as `docker-container` builders; `docker system df` does not count their build cache. Builders with the same node set share its cache, so they get one row, which names the first builder and lists the others (`also builder`). Builders that share only some nodes get separate rows. A row with `error:` means that buildx cannot load the builder (for example, `default` when its Docker socket is missing); do not prune it. A `buildx` row says that buildx is missing. |
 | `node` | Installed mise Node versions. Alias symlinks such as `lts` are skipped. |
 | `home` | Only with `--home`: the 25 largest entries in the home folder, without `~/Library` and the build roots. |
 | `build` | Cargo `target/`, `node_modules`, and `.venv` folders. The detail column holds the last Git activity date (UTC), found from the checkout's Git `index`, `HEAD`, and `logs/HEAD`, and from worktrees too. |
@@ -90,11 +90,11 @@ xcrun --find simctl >/dev/null 2>&1 && xcrun simctl delete unavailable   # needs
 rm -rf ~/Library/Developer/Xcode/DerivedData/*
 ```
 
-**Docker build cache:** `docker builder prune` needs buildx. If the survey has a `buildx missing` row, skip it. Otherwise prune the current builder, then each builder in the survey's `buildx:<name>` rows, because `docker system df` counts only the default builder (on one Mac it showed `Build Cache 0B`, but the `kiri-build0` builder held 9.8 GB). Skip a builder while a build runs on it.
+**Docker build cache:** `docker builder prune` needs buildx. If the survey has a `buildx missing` row, skip it. Otherwise prune the current builder, then each builder in the survey's `buildx:<name>` rows, because `docker system df` counts only the default builder (on one Mac it showed `Build Cache 0B`, but the `kiri` builder, on node `kiri-build0`, held 9.8 GB). Skip a builder while a build runs on it.
 
 ```bash
 docker builder prune -f
-docker buildx prune --builder kiri-build0 -f    # one command per buildx:<name> row
+docker buildx prune --builder kiri -f    # one command per buildx:<name> row; --builder takes the builder name, not the node
 ```
 
 **pnpm:** each pnpm version prunes only its own store. Find the stores from the survey's `cache` rows (`ls ~/Library/pnpm/store ~/.local/share/pnpm/store` shows `v3`, `v10`, and so on), then prune each store with the matching version.
