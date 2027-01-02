@@ -1,0 +1,93 @@
+# Pi Roam configs
+
+[Pi Roam](https://pi.dev/roam) ([source](https://github.com/earendil-works/pi/tree/main/apps/roam), [docs](https://docs.earendil.com/pi/latest/roam)) is Pi's self-hosted server: a browser UI for Pi sessions, plugins, and optional remote access. It is **alpha**, so the installer keeps it off the `-y` defaults. Opt in:
+
+```bash
+./cli.sh --with-tools=pi-roam          # or: install.sh --with-tools=pi-roam
+```
+
+The installer runs the upstream script (`curl -fsSL https://pi.dev/roam/install.sh | sh -s -- --yes`). That script installs the server only, with its own Node build, links `~/.local/bin/pi-roam`, and enrolls nothing with Radius. On Windows the installer runs `install.ps1` instead (server only).
+
+## Shared files, one source
+
+Roam reads agent files from its family folder, `~/.config/pi/` (on Linux, `$XDG_CONFIG_HOME/pi` when that path is absolute). It never reads `~/.pi/`, where the Pi CLI keeps its files. The installer fills the family folder like this:
+
+| Destination in `~/.config/pi/` | Source in this repo                 | How                                                |
+| ------------------------------ | ----------------------------------- | -------------------------------------------------- |
+| `AGENTS.md`                    | `configs/pi/AGENTS.md`              | Copied, with a `.bak` of the old file              |
+| `mcp.json`                     | `configs/pi/mcp.json`               | Copied, with a `.bak` of the old file              |
+| `skills/`                      | `~/.agents/skills`                  | Symlink, as for every other tool                   |
+| `prompts/`                     | `configs/pi-roam/prompts/` (if any) | Added; prompts you made locally stay               |
+
+`AGENTS.md` and `mcp.json` come straight from `configs/pi/`, so Pi and Roam cannot drift. This folder holds no copies and no symlinks of them: a copy would drift, and Git symlinks check out as plain text files on Windows. To change them, edit `configs/pi/` and rerun the installer.
+
+`generate.sh` exports `~/.config/pi/prompts/` to `configs/pi-roam/prompts/`. It does not export `AGENTS.md` or `mcp.json`: when Roam's copy differs from `configs/pi/`, it prints a warning instead, because an older Roam copy would overwrite newer Pi edits.
+
+Not managed: installed plugins (`~/.config/pi/plugins/`, `~/.config/pi/server/<name>/plugins/`), per-server settings (`server/<name>/pi.json`, `models.json`), and server data. These are live, per-machine state.
+
+## Plugins
+
+Plugins install on the running server from npm, git, or a folder:
+
+```bash
+pi-roam plugin install npm:<package>[@version]
+pi-roam plugin install git:github.com/<owner>/<repo>[@ref]
+pi-roam plugin install ./configs/pi-roam/examples/hello
+pi-roam plugin list
+pi-roam plugin remove <source>
+```
+
+[`examples/hello/`](examples/hello/) is the starter that `pi-roam plugin new` makes (a counter with a view), named `jellydn.hello`. `pi-roam plugin check` reports no findings for it. Start your own plugin from a copy, or scaffold a fresh one:
+
+```bash
+pi-roam plugin new ./my-plugin --name <you>.<plugin> --description "What it does"
+```
+
+Plugin names must use one-word parts (`jellydn.hello`, not `my-ai-tools.hello`), because Roam turns the name into tool names.
+
+## Always-on server
+
+`pi-roam` starts the server in the background under its own supervisor, which restarts it after a crash. It does not start at login. For an always-on server, run the foreground command `pi-roam server` under your service manager. This pattern is not from upstream docs; upstream ships no service unit.
+
+macOS, `~/Library/LaunchAgents/dev.pi.roam.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key><string>dev.pi.roam</string>
+	<key>ProgramArguments</key>
+	<array><string>/bin/sh</string><string>-c</string><string>exec "$HOME/.local/bin/pi-roam" server</string></array>
+	<key>RunAtLoad</key><true/>
+	<key>KeepAlive</key><true/>
+</dict>
+</plist>
+```
+
+Load it with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.pi.roam.plist`.
+
+Linux, `~/.config/systemd/user/pi-roam.service`:
+
+```ini
+[Unit]
+Description=Pi Roam
+
+[Service]
+ExecStart=%h/.local/bin/pi-roam server
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+Enable it with `systemctl --user enable --now pi-roam` (add `loginctl enable-linger $USER` to keep it up after logout).
+
+## Remote access
+
+The server listens on `http://localhost:8799` and trusts only loopback host names. Choose one way in:
+
+- **Radius** (Earendil's optional paid relay): `pi-roam login --radius` signs the server in and turns on remote access from any browser. No tunnel or open port needed.
+- **Your own tunnel or reverse proxy** (Cloudflare Tunnel, Caddy, nginx): point it at `http://localhost:8799`, then admit its host name with `pi-roam restart --public-host roam.example.com`. After you sign in, add the same name under Settings → Public address; the `--public-host` admission ends at `pi-roam stop`. A proxy on another machine also needs `--host 0.0.0.0`. The hop from the proxy to Roam is clear text, so keep it on a private network.
+
+Sign in on the server machine with `pi-roam login --link`, which prints a one-time owner link valid for 10 minutes.

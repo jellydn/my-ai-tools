@@ -102,6 +102,17 @@ get_delta_settings_dir() {
 	fi
 }
 
+# Pi Roam's family config folder (AGENTS.md, mcp.json, skills/, prompts/, plugins/).
+# macOS ignores XDG_CONFIG_HOME; elsewhere Roam honors it only when absolute.
+get_pi_roam_config_dir() {
+	local xdg="${XDG_CONFIG_HOME:-}"
+	if [ "$(uname -s 2>/dev/null || echo "")" != "Darwin" ] && [ "${xdg#/}" != "$xdg" ]; then
+		echo "$xdg/pi"
+	else
+		echo "$HOME/.config/pi"
+	fi
+}
+
 # Quote a path if it contains spaces or special characters
 # Usage: quote_path "path with spaces"
 quote_path() {

@@ -533,6 +533,34 @@ generate_pi_configs() {
 		fi
 	fi
 }
+generate_pi_roam_configs() {
+	local roam_dir
+	roam_dir="$(get_pi_roam_config_dir)"
+	if [ ! -d "$roam_dir" ]; then
+		log_info "Pi Roam config directory not found: $roam_dir - skipping"
+		return 0
+	fi
+
+	log_info "Generating Pi Roam configs..."
+
+	# AGENTS.md and mcp.json have one source, configs/pi/, shared with Pi.
+	# Exporting Roam's copy would overwrite newer Pi edits with an older file,
+	# so report drift instead.
+	local name
+	for name in AGENTS.md mcp.json; do
+		if [ -f "$roam_dir/$name" ] && ! cmp -s "$roam_dir/$name" "$SCRIPT_DIR/configs/pi/$name"; then
+			log_warning "$roam_dir/$name differs from configs/pi/$name; edit Pi's copy, then rerun cli.sh --with-tools=pi-roam"
+		fi
+	done
+
+	# Installed plugins and server/<name>/ are live per-machine state; only
+	# prompts are portable. Reinstall plugins with: pi-roam plugin install <source>
+	if [ -d "$roam_dir/prompts" ]; then
+		copy_directory "$roam_dir/prompts" "$SCRIPT_DIR/configs/pi-roam/prompts"
+	fi
+	log_success "Pi Roam configs generated"
+}
+
 generate_zaly_configs() {
 	log_info "Generating Zaly configs..."
 
@@ -1448,6 +1476,8 @@ main() {
 	echo
 
 	generate_pi_configs
+	echo
+	generate_pi_roam_configs
 	echo
 	generate_omp_configs
 	echo

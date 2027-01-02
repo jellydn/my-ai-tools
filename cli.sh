@@ -70,6 +70,8 @@ INSTALL_SEQUENCE=(
 	"kilo:install_kilo"
 	"reasonix:install_reasonix"
 	"pi:install_pi"
+	# Pi Roam (alpha) server; opt in with --with-tools=pi-roam. Off the -y allowlist.
+	"pi-roam:install_pi_roam"
 	"omp:install_omp"
 	"zaly:install_zaly"
 	"commandcode:install_commandcode"
@@ -656,6 +658,11 @@ copy_configurations() {
 		copy_pi_configs
 	else
 		log_info "Skipping pi config install (not in -y allowlist)"
+	fi
+	if tool_allowed "pi-roam"; then
+		copy_pi_roam_configs
+	else
+		log_info "Skipping pi-roam config install (not in -y allowlist)"
 	fi
 	if tool_allowed "omp"; then
 		copy_omp_configs
@@ -2929,6 +2936,7 @@ create_tool_skills_symlinks() {
 		"opencode:$HOME/.config/opencode/skills"
 		"gemini:$HOME/.gemini/skills"
 		"pi:$HOME/.pi/skills"
+		"pi-roam:$(get_pi_roam_config_dir)/skills"
 		"omp:$HOME/.omp/skills"
 		"cursor:$HOME/.cursor/skills"
 		"amp:$HOME/.config/amp/skills"

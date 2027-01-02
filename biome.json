@@ -5,6 +5,9 @@
 		"clientKind": "git",
 		"useIgnoreFile": true
 	},
+	"files": {
+		"includes": ["**", "!!configs/pi-roam/examples"]
+	},
 	"formatter": {
 		"enabled": true,
 		"indentStyle": "tab",
