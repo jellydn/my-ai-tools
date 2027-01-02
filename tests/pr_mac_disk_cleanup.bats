@@ -103,31 +103,28 @@ run_survey() {
 		large "$FAKE_HOME/Library/Application Support/Kiri")" ]
 }
 
-@test "survey measures running non-default buildx builders and reports missing buildx" {
-	# Builder lines start at column 1 and node lines are indented, as in buildx ls.
+@test "survey reads buildx builders without buildx ls and reports missing buildx" {
+	# Builder files as buildx writes them. On acx-mac, kiri and kiri-build
+	# share node kiri-build0, and any buildx ls call made Kiri start it.
+	local inst="$FAKE_HOME/.docker/buildx/instances"
+	mkdir -p "$inst"
+	printf '{"Driver":"docker-container","Dynamic":false,"Name":"%s","Nodes":[{"DriverOpts":{"default-load":"true"},"Endpoint":"kiri","Files":null,"Flags":["--allow-insecure-entitlement=network.host"],"Name":"kiri-build0","Platforms":null}]}\n' kiri >"$inst/kiri"
+	printf '{"Driver":"docker-container","Dynamic":false,"Name":"%s","Nodes":[{"DriverOpts":{},"Endpoint":"kiri","Files":null,"Flags":null,"Name":"kiri-build0","Platforms":null}]}\n' kiri-build >"$inst/kiri-build"
+	printf '{"Driver":"docker-container","Dynamic":false,"Name":"idle","Nodes":[{"Endpoint":"unix:///var/run/idle.sock","Name":"idle0"}]}\n' >"$inst/idle"
+	printf '{"Driver":"docker","Dynamic":false,"Name":"desk","Nodes":[{"Endpoint":"desk","Name":"desk0"}]}\n' >"$inst/desk"
+	touch "$BATS_TEST_TMPDIR/live.sock"
+	export LIVE_SOCK="$BATS_TEST_TMPDIR/live.sock"
 	cat >"$FAKE_BIN/docker" <<'DOCKER'
 #!/bin/sh
 echo "$*" >>"$DOCKER_LOG"
-case "$1 $2" in
-"system df") printf 'Build Cache\t0B\t0B\n' ;;
+case "$*" in
+"system df"*) printf 'Build Cache\t0B\t0B\n' ;;
 "buildx version") [ -z "$NO_BUILDX" ] || exit 1 ;;
-"buildx ls")
-	# buildx ls output from m1-mac and acx-mac: kiri and kiri-build share one
-	# node, and orbstack and default cannot load. The reason goes to stderr.
-	echo 'Cannot load builder orbstack: failed to connect to the docker API' >&2
-	printf '%s\n' \
-		'NAME/NODE         DRIVER/ENDPOINT    STATUS    BUILDKIT   PLATFORMS' \
-		'kiri              docker-container' \
-		' \_ kiri-build0    \_ kiri           running   v0.33.1    linux/arm64' \
-		'kiri-build*       docker-container' \
-		' \_ kiri-build0    \_ kiri           running   v0.33.1    linux/arm64' \
-		'idle *            docker-container' \
-		' \_ idle0         \_ unix:///var/run/docker.sock stopped' \
-		'desktop           docker' \
-		' \_ desktop       \_ desktop        running   v0.33.1    linux/arm64' \
-		'orbstack                             error' \
-		'default                              error' ;;
-"buildx du") printf 'ID\tRECLAIMABLE\tSIZE\nabc\ttrue\t9.8GB\nReclaimable:\t9.1GB\nTotal:\t9.8GB\n' ;;
+"context ls"*) printf 'default\tunix://%s\norbstack\tunix:///nonexistent/orbstack/docker.sock\nremote\ttcp://10.0.0.2:2375\n' "$LIVE_SOCK" ;;
+"--context kiri ps -a --filter name=^buildx_buildkit_kiri-build0$"*) echo running ;;
+"-H unix:///var/run/idle.sock ps -a --filter name=^buildx_buildkit_idle0$"*) echo exited ;;
+"buildx du --builder kiri") printf 'ID\tRECLAIMABLE\tSIZE\nabc\ttrue\t9.8GB\nReclaimable:\t9.1GB\nTotal:\t9.8GB\n' ;;
+buildx*) exit 1 ;;
 esac
 DOCKER
 	chmod +x "$FAKE_BIN/docker"
@@ -138,16 +135,13 @@ DOCKER
 	run awk -F'\t' '$1 == "docker" {print $3 "\t" $4}' <<<"$output"
 	[ "$output" = "$(printf '%s\t%s\n' \
 		"size 0B, reclaimable 0B" "Build Cache" \
-		"buildx builder, error: cannot load, not measured" "buildx:default" \
 		"buildx docker-container builder, stopped, not measured" "buildx:idle" \
 		"buildx docker-container builder, size 9.8GB, reclaimable 9.1GB" "buildx:kiri" \
 		"same BuildKit node as buildx:kiri, not counted again" "buildx:kiri-build" \
-		"buildx builder, error: failed to connect to the docker API, not measured" "buildx:orbstack")" ]
-	# inspect and du start a stopped builder; the shared node is measured once.
-	run grep -c '^buildx du' "$DOCKER_LOG"
-	[ "$output" = 1 ]
-	run grep -c '^buildx inspect' "$DOCKER_LOG"
-	[ "$output" = 0 ]
+		"buildx builder, error: Docker socket /nonexistent/orbstack/docker.sock is missing, not measured" "buildx:orbstack")" ]
+	# Only buildx version and the du of the running node may run.
+	run grep '^buildx' "$DOCKER_LOG"
+	[ "$output" = $'buildx version\nbuildx du --builder kiri' ]
 
 	NO_BUILDX=1 run_survey
 	[ "$status" -eq 0 ]
