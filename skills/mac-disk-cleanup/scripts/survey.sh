@@ -200,10 +200,13 @@ if command -v docker >/dev/null 2>&1; then
 				*://*) target=(-H "$endpoint") ;;
 				*) target=(--context "$endpoint") ;;
 				esac
-				state=$(docker "${target[@]}" ps -a --filter "name=^buildx_buildkit_$node\$" --format '{{.State}}' 2>/dev/null | head -n 1) || true
+				# Kiri reports a paused container as running, with "(Paused)" in its
+				# status, and buildx du unpauses it.
+				state=$(docker "${target[@]}" ps -a --filter "name=^buildx_buildkit_$node\$" --format '{{.State}} {{.Status}}' 2>/dev/null | head -n 1) || true
 				case "$state" in
-				running) ;;
-				exited | created) state=stopped ;;
+				*"(Paused)"* | paused*) state=paused ;;
+				running*) state=running ;;
+				exited* | created*) state=stopped ;;
 				"") state="no container" ;;
 				esac
 				printf '%s\t%s\t%s\t%s\n' "$(basename "$f")" "$driver" "$endpoint/$node" "$state"
