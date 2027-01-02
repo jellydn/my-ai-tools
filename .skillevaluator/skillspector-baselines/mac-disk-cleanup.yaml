@@ -4,33 +4,13 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:c736a0b91fe32619f796dd9aba55650c3a809a5ad32623d573f5e355de98188c
+- hash: sha256:9bc9f62c2a6645c3b91cf065933d9fb65be0e0f5ee2e099868f56b8f2ad9ca6d
   rule_id: TM1
   file: SKILL.md
-  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
-    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
-    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
-- hash: sha256:caf3304f743d65193c582af08596a309743c21aa24c43ca62b925e6998ca3446
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable Xcode DerivedData
+    cache; it never deletes ~.'
+- hash: sha256:1c275bdeb7efae548b772d5e9543ea7dbeb0ac883d41a7f09049f4f151311083
   rule_id: TM1
   file: SKILL.md
-  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
-    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
-    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
-- hash: sha256:45f33c923b191e21280135220b7336896b54da3735ae0e3288de28a75387a66c
-  rule_id: TM1
-  file: SKILL.md
-  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
-    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
-    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
-- hash: sha256:367b76276f652464edcc762c30c21b00ad2a0e6665e88a1b60fb38b518e0e631
-  rule_id: TM1
-  file: SKILL.md
-  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
-    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
-    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
-- hash: sha256:23d94e7e2dd7c7526cc7ae8d79a51670d8a2508f6244c841d71044dd53e2cfd6
-  rule_id: TM1
-  file: SKILL.md
-  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
-    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
-    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable Xcode DerivedData
+    cache; it never deletes ~.'

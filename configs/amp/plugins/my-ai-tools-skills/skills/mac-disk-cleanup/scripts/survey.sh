@@ -98,7 +98,7 @@ last_used() {
 	git="$dir/.git"
 	if [ -f "$git" ]; then
 		git=$(sed -n 's/^gitdir: //p' "$git")
-		case "$git" in /*) ;; *) git="$dir/$git" ;; esac
+		if [ "${git#/}" = "$git" ]; then git="$dir/$git"; fi
 	fi
 	for f in "$git/index" "$git/HEAD" "$git/logs/HEAD"; do
 		[ -e "$f" ] || continue
