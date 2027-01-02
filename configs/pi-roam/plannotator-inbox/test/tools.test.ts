@@ -94,7 +94,7 @@ it("sends a message filed under the agent's session and lists open plans", async
 
 	const [sendArgv, sendStdin, plansArgv] = readFileSync(join(dir, "calls"), "utf8").split("\n");
 	// The server files the message under the calling session, not under anything the agent passed.
-	assert.match(sendArgv!.trim(), /^inbox call --session \S+ send_message -$/);
+	assert.equal(sendArgv!.trim(), `inbox call --session ${h.session} send_message -`);
 	const fields = JSON.parse(sendStdin!);
 	assert.deepEqual(
 		{ body: fields.body, project_path: fields.project_path, idempotency_key: fields.idempotency_key },

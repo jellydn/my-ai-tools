@@ -1,6 +1,6 @@
-# Plannotator Inbox for Pi Roam
+# Plannotator Inbox
 
-This plugin (`jellydn.inbox`) gives Roam agents the [Plannotator](https://plannotator.ai) Inbox on the machine that runs the Roam server. Agents send messages and questions to the person, read the replies, search threads, resolve messages, and list plans.
+This Pi Roam plugin (`jellydn.inbox`) gives Roam agents the [Plannotator](https://plannotator.ai) Inbox on the machine that runs the Roam server. Agents send messages and questions to the person, read the replies, search threads, resolve messages, and list plans.
 
 ## Tools
 
@@ -32,6 +32,7 @@ pi-roam plugin list   # jellydn.inbox  on
 ## Develop
 
 ```bash
+cd configs/pi-roam/plannotator-inbox
 npm install --ignore-scripts
 npm run check   # TypeScript, Biome, pi-roam plugin check
 npm test        # unit tests and an end-to-end test on a test server

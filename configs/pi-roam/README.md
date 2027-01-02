@@ -39,7 +39,7 @@ pi-roam plugin remove <source>
 
 [`plannotator-inbox/`](plannotator-inbox/) is a real plugin, `jellydn.inbox`. It gives Roam agents the Plannotator Inbox on the server machine: send, read, search, resolve, and plans tools, each with its own switch. See its [README](plannotator-inbox/README.md).
 
-For Inbox access without a plugin, add Plannotator's MCP server to `~/.config/pi/mcp.json` instead. Under launchd or systemd, use the full path to `plannotator`, because `~/.local/bin` is often not on `PATH` there:
+For Inbox access without a plugin, add Plannotator's MCP server to `configs/pi/mcp.json` and rerun the installer. Do not edit `~/.config/pi/mcp.json` directly, because the installer overwrites it (the old file stays as `mcp.json.bak`). Pi CLI reads the same source file, so it gets the server too. Under launchd or systemd, use the full path to `plannotator`, because `~/.local/bin` is often not on `PATH` there:
 
 ```json
 { "mcpServers": { "plannotator-inbox": { "command": "plannotator", "args": ["inbox", "mcp"] } } }
@@ -96,7 +96,7 @@ Enable it with `systemctl --user enable --now pi-roam` (add `loginctl enable-lin
 The server listens on `http://localhost:8799` and trusts only loopback host names. Choose one way in:
 
 - **Radius** (Earendil's optional paid relay): `pi-roam login --radius` signs the server in and turns on remote access from any browser. No tunnel or open port needed.
-- **Your own tunnel or reverse proxy** (Cloudflare Tunnel, Caddy, nginx): point it at `http://localhost:8799`, then admit its host name with `pi-roam restart --public-host roam.example.com`. Under launchd or systemd, put the flag in the service command instead (`pi-roam server --public-host roam.example.com`) and restart through the service manager, because `pi-roam restart` can leave systemd. After you sign in, add the same name under Settings → Public address; the `--public-host` admission ends at `pi-roam stop`. The proxy must pass the browser's `Host` header and WebSocket upgrades (`/chord`). Caddy does both by default; nginx needs:
+- **Your own tunnel or reverse proxy** (Cloudflare Tunnel, Caddy, nginx): point it at `http://localhost:8799`, then admit its host name with `pi-roam restart --public-host roam.example.com`. Under launchd or systemd, put the flag in the service command instead (`pi-roam server --public-host roam.example.com`), then reload the edited unit: `systemctl --user daemon-reload && systemctl --user restart pi-roam`, or `launchctl bootout gui/$(id -u)/dev.pi.roam` and `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.pi.roam.plist`. Do not use `pi-roam restart` there, because it can leave systemd. After you sign in, add the same name under Settings → Public address; the `--public-host` admission ends at `pi-roam stop`. The proxy must pass the browser's `Host` header and WebSocket upgrades (`/chord`). Caddy does both by default; nginx needs:
 
   ```nginx
   proxy_set_header Host $http_host;

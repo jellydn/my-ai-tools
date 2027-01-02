@@ -5,7 +5,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, it } from "node:test";
-import { callArgs, plansArgs, runPlannotator } from "../plannotator.ts";
+import { callArgs, runPlannotator } from "../plannotator.ts";
 
 let dir: string;
 let env: NodeJS.ProcessEnv;
@@ -44,28 +44,6 @@ it("sends the fields on stdin to `inbox call --session <id> <action> -` and answ
 	]);
 	// No shell touches the body: quotes and $HOME arrive as written.
 	assert.equal(readFileSync(join(dir, "stdin"), "utf8"), fields);
-});
-
-it("asks for one plan with show and for a filtered list with list", () => {
-	assert.deepEqual(plansArgs({ plan: "msg_9", thread: "msg_2" }), [
-		"inbox",
-		"plans",
-		"show",
-		"msg_9",
-		"--thread",
-		"msg_2",
-		"--json",
-	]);
-	assert.deepEqual(plansArgs({ state: "open", project: "repo" }), [
-		"inbox",
-		"plans",
-		"list",
-		"--project",
-		"repo",
-		"--state",
-		"open",
-		"--json",
-	]);
 });
 
 it("turns a refusal into an error with Plannotator's last stderr line", async () => {
