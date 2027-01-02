@@ -34,3 +34,33 @@ fingerprints:
   reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
     and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
     of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:c736a0b91fe32619f796dd9aba55650c3a809a5ad32623d573f5e355de98188c
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:caf3304f743d65193c582af08596a309743c21aa24c43ca62b925e6998ca3446
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:45f33c923b191e21280135220b7336896b54da3735ae0e3288de28a75387a66c
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:367b76276f652464edcc762c30c21b00ad2a0e6665e88a1b60fb38b518e0e631
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
+- hash: sha256:23d94e7e2dd7c7526cc7ae8d79a51670d8a2508f6244c841d71044dd53e2cfd6
+  rule_id: TM1
+  file: SKILL.md
+  reason: 'Reviewed 2027-01-02: TM1 matches rm -rf of the rebuildable ~/.cargo/registry/src
+    and ~/.cargo/git/checkouts caches, guarded by a running-cargo check, and rm -rf
+    of the rebuildable Xcode DerivedData cache; it never deletes ~.'
